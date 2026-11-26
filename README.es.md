@@ -86,6 +86,8 @@ El motor también se expone como herramientas en un **servidor MCP** local ([mcp
 - El mismo servidor funciona desde Claude Desktop o Claude Code.
 - Arquitectura en una página: [docs/AGENT_ARCHITECTURE.es.md](docs/AGENT_ARCHITECTURE.es.md) ([English](docs/AGENT_ARCHITECTURE.md)).
 
+Para revisión y auditoría, un solo documento reúne objetivos, alcance por versión, arquitectura, agentes, reglas de negocio, cifras de referencia, seguridad, pruebas y limitaciones conocidas: [docs/PROJECT_REVIEW.es.md](docs/PROJECT_REVIEW.es.md) ([English](docs/PROJECT_REVIEW.md)).
+
 ## Cómo funciona la política
 
 Reglas completas, fórmulas y ubicación en el código: **[docs/METHODOLOGY.es.md](docs/METHODOLOGY.es.md)**. Términos: **[docs/GLOSSARY.md](docs/GLOSSARY.md)**.

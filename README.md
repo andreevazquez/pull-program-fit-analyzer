@@ -86,6 +86,8 @@ The engine is also exposed as tools through a local **MCP server** ([mcp/](mcp/R
 - The same server works from Claude Desktop or Claude Code.
 - Architecture on one page: [docs/AGENT_ARCHITECTURE.md](docs/AGENT_ARCHITECTURE.md) ([español](docs/AGENT_ARCHITECTURE.es.md)).
 
+For reviewers and auditors, one document covers the objectives, the scope by version, the architecture, the agents, the business rules, the reference figures, security, tests and known limitations: [docs/PROJECT_REVIEW.md](docs/PROJECT_REVIEW.md) ([español](docs/PROJECT_REVIEW.es.md)).
+
 ## How the policy works
 
 Full rules, formulas and code locations: **[docs/METHODOLOGY.md](docs/METHODOLOGY.md)** ([en español](docs/METHODOLOGY.es.md)). Terms: [docs/GLOSSARY.md](docs/GLOSSARY.md).
