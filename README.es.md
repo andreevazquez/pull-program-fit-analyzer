@@ -76,6 +76,16 @@ Cuatro funciones toman como referencia los flujos de [Claude for Manufacturing](
 
 Son funciones independientes inspiradas en ese lanzamiento, no una integración oficial.
 
+## Agente de planeación sobre MCP
+
+El motor también se expone como herramientas en un **servidor MCP** local ([mcp/](mcp/README.md)): `portfolio_summary`, `find_parts`, `classify_part`, `explain_recommendation`, `flag_exceptions` y `supplier_delay_whatif`. Un **agente de planeación mínimo** (`mcp/agent.mjs`, Claude Haiku 5.5) recibe una lista de partes, un proveedor o todo el portafolio, llama las herramientas y escribe un memo con cada recomendación, su razón, las excepciones a atender primero y el dinero por tipo.
+
+- El motor es dueño de los números, el modelo decide qué revisar y lo explica, y una persona aprueba.
+- Las herramientas son de solo lectura, las entradas se validan y tienen tope de tamaño, y el agente tiene presupuesto de vueltas, llamadas y tokens.
+- `--offline` corre las mismas herramientas con un playbook fijo, sin API key.
+- El mismo servidor funciona desde Claude Desktop o Claude Code.
+- Arquitectura en una página: [docs/AGENT_ARCHITECTURE.es.md](docs/AGENT_ARCHITECTURE.es.md) ([English](docs/AGENT_ARCHITECTURE.md)).
+
 ## Cómo funciona la política
 
 Reglas completas, fórmulas y ubicación en el código: **[docs/METHODOLOGY.es.md](docs/METHODOLOGY.es.md)**. Términos: **[docs/GLOSSARY.md](docs/GLOSSARY.md)**.
