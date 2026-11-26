@@ -2,6 +2,14 @@
 .DS_Store
 .claude/
 
+# Secrets: never commit keys (mcp/.env.example shows the variables)
+.env
+.env.*
+!.env.example
+
+# Agent output
+mcp/out/
+
 # Local tooling
 node_modules/
 .wrangler/

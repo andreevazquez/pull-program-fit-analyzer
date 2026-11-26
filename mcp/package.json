@@ -1,0 +1,22 @@
+{
+  "name": "ppfa-planning-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP server and minimal planning agent on top of the Pull Program Fit Analyzer engine. Synthetic data only.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "server": "node server.mjs",
+    "agent": "node agent.mjs",
+    "demo": "node agent.mjs --offline --all",
+    "test": "node ../test/mcp.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.8.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}

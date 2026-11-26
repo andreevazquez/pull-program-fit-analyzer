@@ -36,6 +36,11 @@ jobs:
         run: node test/readiness.mjs
       - name: Claude skill (engine copy in sync, CLI matches the reference, ERP headers)
         run: node test/skill.mjs
+      - name: MCP server and planning agent (tools match the reference, untrusted input, agent loop on a fake model)
+        run: |
+          npm ci --prefix mcp --ignore-scripts
+          npm audit --prefix mcp --audit-level=high
+          node test/mcp.mjs
       - name: EN/ES dictionaries (key and placeholder parity, engine sentence coverage)
         run: node test/i18n.mjs
       - name: Browser (CSP, untrusted input, malformed files, 5,000 parts, Spanish at 390 px, deck)

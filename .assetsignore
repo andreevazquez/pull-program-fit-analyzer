@@ -16,3 +16,4 @@ wrangler.jsonc
 .gitignore
 .wrangler
 claude-skill
+mcp
