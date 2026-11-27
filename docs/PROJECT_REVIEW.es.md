@@ -2,7 +2,7 @@
 
 [English](PROJECT_REVIEW.md)
 
-**Fecha:** 2026-11-26 · **Versión:** v26 (commit `7332728`) · **Autor:** Ricardo Vázquez ([LinkedIn](https://www.linkedin.com/in/ricardovazquez88)) · **Licencia:** MIT
+**Fecha:** 2026-11-27 · **Versión:** v27 (release local verificado; commit y despliegue remoto pendientes) · **Autor:** Ricardo Vázquez ([LinkedIn](https://www.linkedin.com/in/ricardovazquez88)) · **Licencia:** MIT
 
 | | |
 |---|---|
@@ -26,7 +26,7 @@ El mensaje central: **los programas pull son una decisión de portafolio, y la p
 Sobre ese motor hay tres formas de usarlo:
 - **Aplicación web** estática con vistas por rol (Ejecutivo, Gerente, Planeador).
 - **Skill de Claude** que corre el mismo motor sobre una exportación del ERP.
-- **Agente de planeación sobre MCP**, que usa el motor como herramientas y escribe un memo de recomendaciones.
+- **Agente de planeación sobre MCP**, que usa el motor como herramientas y escribe un memo de recomendaciones, y un **equipo de tres roles** por línea de comandos (Riesgo de suministro, Decisión de planeación, Auditoría) con recuperación local de documentos y auditoría determinista.
 
 ## 2. Objetivos y audiencia
 
@@ -46,6 +46,7 @@ Sobre ese motor hay tres formas de usarlo:
 | v1.1 | 2026-11-04 a 11-09 | Story view y deck PowerPoint. Carrying cost, riesgo de faltante, E&O, olas de implementación, escenarios. Vista de impacto en proveedor (sell-in contra sell-through). Capas por rol. Cobertura de pipeline a 13 semanas, scorecard de proveedores, MOQ y LT, roll-up ejecutivo y puente de efectivo. Reclamos de frescura. Bandeja de excepciones con eventos de suministro. Idiomas EN/ES. Endurecimiento de seguridad y rendimiento. |
 | v1.2 | 2026-11-14 | Inspirado en Claude for Manufacturing (no es integración oficial): simulación de retraso de proveedor, borrador de propuesta VMI/CRP con revisión antes de enviar, revisión de datos (qué análisis habilitan tus archivos), alias de encabezados de ERP y el motor empaquetado como skill de Claude. |
 | v1.3 | 2026-11-26 | Servidor MCP con 7 herramientas y agente de planeación mínimo con Claude Haiku 5.5, más modo offline. Arquitectura en una página (EN/ES). |
+| v1.4 | 2026-11-26 | Equipo de planeación de tres roles por línea de comandos (Riesgo de suministro, Decisión de planeación, Auditoría) con handoffs tipados, recuperación local de documentos ficticios y auditoría determinista. No está en la web. El modo live solo se probó con modelos guionados. |
 
 Fuera de alcance (decisión explícita): capacidad del proveedor, multi-planta, forecast contra real, login y persistencia más allá de la sesión.
 
@@ -62,6 +63,8 @@ flowchart TB
   SK["Skill de Claude<br/>claude-skill/ (copia generada del motor)"] --> Engine
   MCP["Servidor MCP<br/>mcp/server.mjs (stdio)"] --> Engine
   AG["Agente de planeación<br/>mcp/agent.mjs (Claude Haiku 5.5)"] <--> MCP
+  CR["Equipo de planeación (CLI)<br/>mcp/crew.mjs: 3 roles + auditoría"] <--> MCP
+  CR --> DOCS[("mcp/corpus/<br/>documentos ficticios")]
   DATA[("data/<br/>CSVs sintéticos")] --> WEB & SK & MCP
 ```
 
@@ -108,13 +111,30 @@ Ninguna herramienta escribe en un sistema ni contacta a nadie.
 
 **Encuadre:** "inspirado en el patrón de agentes de planeación que llaman al motor por MCP". El repo no usa nombres ni marcas de otras empresas.
 
-### 5.2 Skill de Claude (`claude-skill/pull-program-fit/`)
+### 5.2 Equipo de planeación: Riesgo de suministro, Decisión de planeación, Auditoría (`mcp/crew*.mjs`, `mcp/retrieval.mjs`)
+
+Demo de línea de comandos; la aplicación web no la ejecuta ni la muestra. Descripción completa en `docs/AGENT_ARCHITECTURE.es.md`.
+
+| Pieza | Qué hace |
+|---|---|
+| `crew.mjs` | Corre los tres roles en secuencia. Cada uno entrega un handoff estricto y tipado (`crew-schema.mjs`); el siguiente rol recibe ese objeto y no la conversación anterior. Cada llamada al motor, búsqueda, handoff (con hash) y verificación es una entrada de la traza con su origen. Escribe `out/crew/report.md`, `trace.json`, `handoffs.json` |
+| `crew-verify.mjs` | Auditoría determinista, sin modelo: relee del motor por MCP cada número afirmado y revisa citas, conflictos, evidencia de acuerdo del proveedor de la propia parte, cifras en el texto (nunca una suma de tipos de valor), herramientas de solo lectura permitidas y datos sintéticos |
+| `retrieval.mjs`, `corpus/` | Búsqueda léxica (BM25) sobre 6 documentos ficticios (15 fragmentos). Los resultados traen origen e id de fragmento, `no_evidence` cuando nada coincide, conflictos cuando dos documentos no coinciden en una afirmación, y marcas para texto tipo instrucción |
+| `crew-offline.mjs` | Un playbook que llena los mismos esquemas sin modelo |
+
+- **Modos:** `live` (cliente real del SDK creado por `liveClient()`, la única forma de etiquetarse live), `mock` (cliente guionado inyectado por una prueba) y `offline` (sin modelo). La traza etiqueta cada entrada, y un cliente guionado no puede declararse live.
+- **Veredicto:** `final = peor(determinista, revisión del modelo)`. La aprobación de un modelo no rescata un número incorrecto.
+- **Documentos no confiables:** envueltos en `<untrusted_document>`, marcados, nunca obedecidos. Un rol que intenta una herramienta fuera de su lista es bloqueado y la auditoría falla. No existe herramienta de escritura.
+- **Privacidad:** sin opción de CSV ni de ruta; el motor debe reportar la muestra sintética antes de cualquier llamada al modelo; el modo live envía a la API de Anthropic solo salidas sintéticas del motor y fragmentos; la llave viene solo del entorno y el endpoint es fijo.
+- **Límites:** recuperación léxica; la auditoría revisa hechos y origen, no si una decisión es sensata; el modo live solo se probó con modelos guionados.
+
+### 5.3 Skill de Claude (`claude-skill/pull-program-fit/`)
 
 - Es un CLI (`scripts/analyze.mjs`) con el mismo motor. Escribe `results.csv`, la lista de expeditados, el what-if, la propuesta y `summary.md`/`.json`.
 - Se distribuye como zip determinista en `downloads/pull-program-fit-skill.zip`.
 - No se ha subido a ninguna cuenta de Claude; eso lo hace el usuario desde Settings → Capabilities → Skills.
 
-### 5.3 Cómo se construyó (desarrollo asistido por IA)
+### 5.4 Cómo se construyó (desarrollo asistido por IA)
 
 El proyecto se desarrolló con **Claude Code** (modelo Opus) bajo dirección del autor:
 - **Contrato del proyecto:** `CLAUDE.md` fija reglas de negocio, pruebas de aceptación, convenciones y restricciones. Se actualiza en cada versión.
@@ -181,7 +201,7 @@ Sirven para que el revisor compruebe resultados en la web, la skill o el agente.
 
 ## 9. Calidad y pruebas
 
-15 suites; GitHub Actions las corre en cada push (`.github/workflows/test.yml`):
+19 suites; GitHub Actions las corre en cada push (`.github/workflows/test.yml`). El release local v27 las ejecutó todas correctamente el 2026-11-27; la verificación remota de CI/deploy queda pendiente hasta el push autorizado:
 
 | Prueba | Cubre |
 |---|---|
@@ -193,6 +213,10 @@ Sirven para que el revisor compruebe resultados en la web, la skill o el agente.
 | `skill.mjs` | La copia del motor está al día y el CLI iguala la referencia |
 | `i18n.mjs` | Paridad EN/ES de claves, plurales y marcadores |
 | `browser.mjs` | Chrome headless con la CSP del sitio: CSV con XSS, archivos malformados, 5,000 partes, español a 390 px, deck |
+| `retrieval.mjs` | 27 verificaciones: fragmentos e ids estables, citas, sin resultado, conflictos, marcas de inyección, límites del cargador |
+| `crew-numeric-verification.mjs` | 76 regresiones: métricas, entidad, unidad, periodo, etiquetas y separación de value kinds en números referenciados |
+| `crew-verify.mjs` | Esquemas de handoff, números, citas, evidencia de acuerdo, value kinds, herramientas de solo lectura y cierre P1: una excepción Critical/High no puede ocultarse con Medium/Low, `data` o claims what-if de otra entidad; resultados truncados fallan de forma conservadora |
+| `crew.mjs` | Tres roles con handoffs sobre un modelo guionado, etiquetas live/mock/offline, inyección, sin evidencia, conflictos, rechazo, error de API, presupuestos, privacidad, equipo offline (EN/ES) y el CLI |
 | `mcp.mjs` | 51 verificaciones: herramientas contra la referencia en las 150 partes, entradas hostiles y demasiado grandes, esquema MCP, memos EN/ES, loop del agente con modelo simulado |
 
 **Rendimiento:**
@@ -213,6 +237,12 @@ Luego corre todas las suites:
 for t in test/*.mjs; do [ "$t" = test/csv.mjs ] || node "$t" || break; done
 ```
 
+Para la demo del equipo sin API key (tres roles, auditoría determinista):
+
+```bash
+cd mcp && node crew.mjs --offline --supplier "Distribuidor Norte" --lang es
+```
+
 Para la demo del agente sin API key:
 
 ```bash
@@ -227,7 +257,9 @@ node claude-skill/pull-program-fit/scripts/analyze.mjs --sample
 
 ## 11. Limitaciones conocidas y pendientes
 
-- **Agente en vivo:** el loop se probó con un modelo simulado. La corrida con la API real requiere una llave y está pendiente de hacer antes de la demo.
+- **Agente y equipo en vivo:** los loops se probaron con modelos simulados. La corrida con la API real requiere una llave y está pendiente de hacer antes de la demo; el equipo nunca ha corrido en live.
+- **Cierre P1 limitado:** la revisión independiente de Sonnet cerró las protecciones P1 del verificador, respaldadas por el release local v27. No reemplaza una corrida `live` ni demuestra una evaluación semántica humana completa.
+- **Alcance del equipo:** solo línea de comandos, sin interfaz web. La recuperación es léxica sobre 15 fragmentos ficticios. La auditoría verifica números y origen, no la calidad de una decisión, y la revisión de un modelo es una opinión.
 - **Fecha de análisis fija** (2026-11-04) para que los resultados de frescura y excepciones no cambien con el reloj.
 - **Estado de sesión:** estatus de excepciones, reclamos, propuestas y escenarios viven solo en la sesión; no hay persistencia.
 - **What-if:** solo existe en la pestaña Pipeline del Gerente, no en las vistas de Ejecutivo y Planeador.
@@ -244,6 +276,7 @@ node claude-skill/pull-program-fit/scripts/analyze.mjs --sample
 - [ ] Todos los datos son sintéticos y el pie de página lo dice.
 - [ ] Las herramientas MCP rechazan entradas fuera de límite con un mensaje claro.
 - [ ] El agente no puede cambiar datos ni actuar fuera de leer y redactar.
+- [ ] En el equipo, un número incorrecto reprueba la auditoría aunque el modelo apruebe, un rol no alcanza herramientas fuera de su lista, y la traza muestra live, mock u offline en cada paso.
 - [ ] El encuadre es honesto: "inspirado en", no "integrado con".
 
 ## 13. Mapa del repositorio
@@ -253,11 +286,11 @@ index.html, css/, js/     aplicación web y motor (módulos ES)
 js/i18n/                  diccionarios EN/ES
 data/                     CSVs sintéticos (partes, forecast, proveedores, lotes, eventos)
 reference/                implementación de referencia en Python y resultados esperados
-mcp/                      servidor MCP, agente de planeación, dependencias fijadas
+mcp/                      servidor MCP, agente de planeación, equipo de tres roles, corpus ficticio, dependencias fijadas
 claude-skill/             skill de Claude (scripts/engine/ es generado)
 downloads/                skill empaquetada en zip
 docs/                     metodología, arquitectura del agente, specs V2/V3, glosario
-test/                     15 suites de pruebas
+test/                     19 suites de pruebas
 scripts/                  release (pruebas + versión) y build de la skill
 .github/workflows/        CI
 CLAUDE.md                 contrato del proyecto para desarrollo asistido

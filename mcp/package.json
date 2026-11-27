@@ -12,7 +12,9 @@
     "server": "node server.mjs",
     "agent": "node agent.mjs",
     "demo": "node agent.mjs --offline --all",
-    "test": "node ../test/mcp.mjs"
+    "test": "node ../test/mcp.mjs",
+    "crew": "node crew.mjs",
+    "crew:demo": "node crew.mjs --offline --supplier \"Distribuidor Norte\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",

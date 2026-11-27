@@ -1,6 +1,6 @@
 // Small render helpers shared by js/app.js and js/layers.js.
-import { esc } from "./format.js?v=26";
-import { t } from "./i18n.js?v=26";
+import { esc } from "./format.js?v=27";
+import { t } from "./i18n.js?v=27";
 
 export const PVAR = { VMI: "--vmi", CRP: "--crp", Kanban: "--kanban", MRP: "--mrp" };
 export const pc = (prog) => `--c: var(${PVAR[prog] || "--mrp"})`;

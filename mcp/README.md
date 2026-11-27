@@ -38,6 +38,36 @@ Each run prints every tool call as it happens. It writes `out/memo.md` and `out/
 | `--max-turns` | Loop cap (default 10, max 20) |
 | `--out dir` | Where memo.md and trace.json go (default `out/`) |
 
+## Planning crew: Supply Risk, Planning Decision, Audit (command line)
+
+Three roles hand work to each other through typed handoffs, call the engine over MCP, and search a small bundled corpus of **fictional** policy, supplier and playbook documents (`corpus/`, lexical search in `retrieval.mjs`). The audit has a deterministic step that re-reads every claimed number from the engine, then (with a model) a review that can only tighten the verdict. Details: [docs/AGENT_ARCHITECTURE.md](../docs/AGENT_ARCHITECTURE.md). It is a command-line demo; the web app does not run it.
+
+```bash
+node crew.mjs --offline --supplier "Distribuidor Norte" --lang es
+```
+
+`--offline` uses a deterministic playbook for the roles: no model, no key, nothing leaves the machine. Live: `export ANTHROPIC_API_KEY=...` in your shell, then drop `--offline`. The crew reads the key only from the environment, never from `.env`, and always uses the Anthropic endpoint. Live mode sends **synthetic** engine output and document fragments to the API; use it with the bundled sample only. It has been tested on scripted models, not yet against the real API.
+
+| Option | Meaning |
+|---|---|
+| `--supplier "name"` / `--parts A,B` / `--all` | Scope (default `--all`) |
+| `--offline` | No model |
+| `--lang es\|en` | Report language |
+| `--model`, `--max-turns` | Live model (default `claude-haiku-5-5`) and turns per role (default 8, max 12) |
+| `--out dir` | Output directory, which must be inside the project (default `out/crew/`) |
+
+There is no option to pass a CSV or a file path. Output: `report.md` (verdict, findings, decisions, audit checks, trace, limitations), `trace.json` (every step with its source: `live`, `mock`, `offline`, `engine_mcp`, `local_index`, `local`; the corpus hash; token use) and `handoffs.json`. Exit code 1 when the run stops early or the verdict is FAIL.
+
+| File | Role |
+|---|---|
+| `crew.mjs` | Runtime, trace, report, CLI |
+| `crew-schema.mjs` | Handoff contracts (strict zod schemas) |
+| `crew-verify.mjs` | Deterministic audit |
+| `crew-offline.mjs`, `crew-text.mjs` | Offline roles and EN/ES wording |
+| `retrieval.mjs`, `corpus/` | Local search, citations, conflicts, injection flags |
+
+Tests: `node ../test/retrieval.mjs`, `node ../test/crew-verify.mjs`, `node ../test/crew.mjs`.
+
 ## Use the tools from Claude Desktop or Claude Code
 
 The server speaks MCP over stdio and never opens a network port.

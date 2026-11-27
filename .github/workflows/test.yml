@@ -41,6 +41,12 @@ jobs:
           npm ci --prefix mcp --ignore-scripts
           npm audit --prefix mcp --audit-level=high
           node test/mcp.mjs
+      - name: Planning crew (retrieval, handoff schemas, deterministic audit, three roles on a scripted model, offline CLI)
+        run: |
+          node test/retrieval.mjs
+          node test/crew-verify.mjs
+          node test/crew-numeric-verification.mjs
+          node test/crew.mjs
       - name: EN/ES dictionaries (key and placeholder parity, engine sentence coverage)
         run: node test/i18n.mjs
       - name: Browser (CSP, untrusted input, malformed files, 5,000 parts, Spanish at 390 px, deck)

@@ -2,7 +2,7 @@
 
 [Español](PROJECT_REVIEW.es.md)
 
-**Date:** 2026-11-26 · **Version:** v26 (commit `7332728`) · **Author:** Ricardo Vázquez ([LinkedIn](https://www.linkedin.com/in/ricardovazquez88)) · **License:** MIT
+**Date:** 2026-11-27 · **Version:** v27 (verified local release; commit and remote deployment pending) · **Author:** Ricardo Vázquez ([LinkedIn](https://www.linkedin.com/in/ricardovazquez88)) · **License:** MIT
 
 | | |
 |---|---|
@@ -26,7 +26,7 @@ The point: **pull programs are a portfolio decision, and the policy is explicit 
 The same engine is used in three ways:
 - A static **web app** with role views (Executive, Manager, Planner).
 - A **Claude skill** that runs the engine on an ERP export.
-- A **planning agent over MCP** that calls the engine as tools and writes a recommendation memo.
+- A **planning agent over MCP** that calls the engine as tools and writes a recommendation memo, and a command-line **three-role crew** (Supply Risk, Planning Decision, Audit) that adds local document retrieval and a deterministic audit.
 
 ## 2. Objectives and audience
 
@@ -46,6 +46,7 @@ The same engine is used in three ways:
 | v1.1 | 2026-11-04 to 11-09 | Story view and PowerPoint deck. Carrying cost, stockout risk, E&O, rollout waves, scenarios. Supplier impact view (sell-in vs sell-through). Role layers. 13-week pipeline coverage, supplier scorecard, MOQ and LT, executive roll-up and cash bridge. Freshness claims. Exceptions inbox with supply events. EN/ES. Security and performance hardening. |
 | v1.2 | 2026-11-14 | Inspired by Claude for Manufacturing (not an official integration): supplier delay what-if, VMI/CRP proposal draft with review before sending, data readiness (which analyses your files can run), ERP header aliases, and the engine packaged as a Claude skill. |
 | v1.3 | 2026-11-26 | MCP server with 7 tools and a minimal planning agent on Claude Haiku 5.5, plus an offline mode. One-page architecture (EN/ES). |
+| v1.4 | 2026-11-26 | Command-line planning crew (Supply Risk, Planning Decision, Audit) with typed handoffs, local document retrieval over fictional documents, and a deterministic audit. Not in the web app. Live mode tested on scripted models only. |
 
 Out of scope by decision: supplier capacity, multi-site, forecast vs actual, login, and persistence beyond the session.
 
@@ -62,6 +63,8 @@ flowchart TB
   SK["Claude skill<br/>claude-skill/ (generated copy of the engine)"] --> Engine
   MCP["MCP server<br/>mcp/server.mjs (stdio)"] --> Engine
   AG["Planning agent<br/>mcp/agent.mjs (Claude Haiku 5.5)"] <--> MCP
+  CR["Planning crew (CLI)<br/>mcp/crew.mjs: 3 roles + audit"] <--> MCP
+  CR --> DOCS[("mcp/corpus/<br/>fictional documents")]
   DATA[("data/<br/>synthetic CSVs")] --> WEB & SK & MCP
 ```
 
@@ -108,13 +111,30 @@ No tool writes to a system or contacts anyone.
 
 **Framing:** "inspired by the pattern of planning agents that call the engine through MCP". The repo does not use other companies' names or branding.
 
-### 5.2 Claude skill (`claude-skill/pull-program-fit/`)
+### 5.2 Planning crew: Supply Risk, Planning Decision, Audit (`mcp/crew*.mjs`, `mcp/retrieval.mjs`)
+
+A command-line demo; the web app does not run or show it. Full description in `docs/AGENT_ARCHITECTURE.md`.
+
+| Piece | What it does |
+|---|---|
+| `crew.mjs` | Runs the three roles in sequence. Each submits a strict, typed handoff (`crew-schema.mjs`); the next role receives that object and not the previous conversation. Every engine call, retrieval, handoff (with a hash) and verification is a trace entry with a source. Writes `out/crew/report.md`, `trace.json`, `handoffs.json` |
+| `crew-verify.mjs` | Deterministic audit, no model: re-reads every claimed number from the engine over MCP, checks citations, conflicts, agreement evidence for the part's own supplier, figures in prose (never a sum of value kinds), allowlisted read-only tools and synthetic data |
+| `retrieval.mjs`, `corpus/` | Lexical (BM25) search over 6 fictional documents (15 fragments). Hits carry source and fragment id, `no_evidence` when nothing matches, conflicts when documents disagree on a claim, and flags for instruction-like text |
+| `crew-offline.mjs` | A playbook that fills the same schemas without a model |
+
+- **Modes:** `live` (real SDK client built by `liveClient()`, the only way to be labelled live), `mock` (a scripted client injected by a test) and `offline` (no model). The trace labels each entry, and a scripted client cannot claim to be live.
+- **Verdict:** `final = worst(deterministic, model review)`. A model's approval cannot rescue a wrong number.
+- **Untrusted documents:** wrapped in `<untrusted_document>`, flagged, never obeyed. A role that tries a tool outside its allowlist is blocked and the audit fails. There is no write tool.
+- **Privacy:** no CSV or path option; the engine must report the synthetic sample before any model call; live mode sends only synthetic engine output and fragments to the Anthropic API; the key comes from the environment only and the endpoint is fixed.
+- **Limits:** lexical retrieval; the audit checks facts and provenance, not whether a decision is wise; live mode has been tested only on scripted models.
+
+### 5.3 Claude skill (`claude-skill/pull-program-fit/`)
 
 - A CLI (`scripts/analyze.mjs`) with the same engine. It writes `results.csv`, the expedite list, the what-if, the proposal and `summary.md`/`.json`.
 - Distributed as a deterministic zip in `downloads/pull-program-fit-skill.zip`.
 - Not uploaded to any Claude account; the user does that in Settings → Capabilities → Skills.
 
-### 5.3 How it was built (AI-assisted development)
+### 5.4 How it was built (AI-assisted development)
 
 The project was developed with **Claude Code** (Opus model) under the author's direction:
 - **Project contract:** `CLAUDE.md` sets the business rules, acceptance tests, conventions and constraints. It is updated on every version.
@@ -181,7 +201,7 @@ For the reviewer to check results in the web app, the skill or the agent.
 
 ## 9. Quality and tests
 
-15 suites; GitHub Actions runs them on every push (`.github/workflows/test.yml`):
+19 suites; GitHub Actions runs them on every push (`.github/workflows/test.yml`). Local v27 release ran all of them successfully on 2026-11-27; remote CI/deployment verification remains pending an authorized push:
 
 | Test | Covers |
 |---|---|
@@ -193,6 +213,10 @@ For the reviewer to check results in the web app, the skill or the agent.
 | `skill.mjs` | The engine copy is current and the CLI matches the reference |
 | `i18n.mjs` | EN/ES parity of keys, plurals and placeholders |
 | `browser.mjs` | Headless Chrome under the site's CSP: XSS CSVs, malformed files, 5,000 parts, Spanish at 390 px, deck |
+| `retrieval.mjs` | 27 checks: fragments and stable ids, citations, no result, conflicts, injection flags, loader limits |
+| `crew-numeric-verification.mjs` | 76 regressions: metric, entity, unit, period, label and value-kind separation for referenced figures |
+| `crew-verify.mjs` | Handoff schemas, figures, citations, agreement evidence, value kinds, read-only tools, and P1 closure: a Critical/High exception cannot be hidden through Medium/Low, `data`, or another entity's what-if claims; truncated results fail closed |
+| `crew.mjs` | Three roles with handoffs on a scripted model, live/mock/offline labelling, injection, no evidence, conflicts, refusal, API error, budgets, privacy, offline crew (EN/ES) and the CLI |
 | `mcp.mjs` | 51 checks: tools against the reference for all 150 parts, hostile and oversized input, MCP schema, EN/ES memos, agent loop on a scripted model |
 
 **Performance:**
@@ -213,6 +237,12 @@ Then run every suite:
 for t in test/*.mjs; do [ "$t" = test/csv.mjs ] || node "$t" || break; done
 ```
 
+Crew demo without an API key (three roles, deterministic audit):
+
+```bash
+cd mcp && node crew.mjs --offline --supplier "Distribuidor Norte" --lang en
+```
+
 Agent demo without an API key:
 
 ```bash
@@ -227,7 +257,9 @@ node claude-skill/pull-program-fit/scripts/analyze.mjs --sample
 
 ## 11. Known limitations and open items
 
-- **Live agent:** the loop was tested on a scripted model. A run against the real API needs a key and is still to be done before the demo.
+- **Live agent and crew:** the loops were tested on scripted models. A run against the real API needs a key and is still to be done before the demo; the crew has never run live.
+- **Scoped P1 closure:** Sonnet's independent review closed the verifier's P1 protections, backed by the local v27 release. It does not replace a live run or demonstrate complete human semantic judgement.
+- **Crew scope:** command line only, no web UI. Retrieval is lexical over 15 fictional fragments. The audit verifies numbers and provenance, not the quality of a decision, and a model review is an opinion.
 - **Fixed analysis date** (2026-11-04) so freshness and exception results don't drift with the clock.
 - **Session state:** exception status, claims, proposals and scenarios live only in the session; there is no persistence.
 - **What-if:** exists only in the Manager's Pipeline tab, not in the Executive and Planner views.
@@ -244,6 +276,7 @@ node claude-skill/pull-program-fit/scripts/analyze.mjs --sample
 - [ ] All data is synthetic and the footer says so.
 - [ ] The MCP tools reject out-of-limit input with a clear message.
 - [ ] The agent cannot change data or do anything beyond reading and writing a memo.
+- [ ] In the crew, a wrong number fails the audit even when the model approves, a role cannot reach a tool outside its allowlist, and the trace shows live, mock or offline for every step.
 - [ ] The framing is honest: "inspired by", not "integrated with".
 
 ## 13. Repository map
@@ -253,11 +286,11 @@ index.html, css/, js/     web app and engine (ES modules)
 js/i18n/                  EN/ES dictionaries
 data/                     synthetic CSVs (parts, forecast, suppliers, lots, events)
 reference/                Python reference implementation and expected results
-mcp/                      MCP server, planning agent, pinned dependencies
+mcp/                      MCP server, planning agent, three-role crew, fictional corpus, pinned dependencies
 claude-skill/             Claude skill (scripts/engine/ is generated)
 downloads/                the skill packaged as a zip
 docs/                     methodology, agent architecture, V2/V3 specs, glossary
-test/                     15 test suites
+test/                     19 test suites
 scripts/                  release (tests + version bump) and skill build
 .github/workflows/        CI
 CLAUDE.md                 project contract for AI-assisted development
