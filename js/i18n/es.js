@@ -638,6 +638,16 @@ export default {
   "tab.integrity": "Integridad de datos",
 
   /* ---------- nivel director ---------- */
+  "lens.title": "Lentes de decisión",
+  "lens.inv": "Inventario",
+  "lens.svc": "Servicio",
+  "lens.flow": "Flujo",
+  "lens.cost": "Costo",
+  "lens.turnsUnit": "vueltas",
+  "lens.invSub": "DIO {d0} → {d1} días",
+  "lens.svcSub": "faltante dentro del lead time, {v} en riesgo",
+  "lens.flowSub": "% del gasto en pull, hoy → recomendado; EDI {e}",
+  "lens.costSub": "efectivo único (neto). Aparte, P&L: {p}/año de carrying evitado",
   "exec.turns": "Rotación de inventario",
   "exec.turnsSub": "gasto anual en material ÷ inventario, hoy vs objetivo",
   "exec.dio": "Días de inventario",

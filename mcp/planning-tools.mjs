@@ -5,13 +5,13 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { parseCSV } from "../test/csv.mjs";
-import { analyze, clonePolicy, PROGRAMS } from "../js/segment.js?v=27";
-import { insights } from "../js/insights.js?v=27";
-import { freshness } from "../js/freshness.js?v=27";
-import { pipeline, scorecard, executive } from "../js/v2.js?v=27";
-import { exceptions, SEVERITIES } from "../js/exceptions.js?v=27";
-import { delayCandidates, delayScenario } from "../js/whatif.js?v=27";
-import { normalizeHeader, canonicalRows } from "../js/headers.js?v=27";
+import { analyze, clonePolicy, PROGRAMS } from "../js/segment.js?v=29";
+import { insights } from "../js/insights.js?v=29";
+import { freshness } from "../js/freshness.js?v=29";
+import { pipeline, scorecard, executive } from "../js/v2.js?v=29";
+import { exceptions, SEVERITIES } from "../js/exceptions.js?v=29";
+import { delayCandidates, delayScenario } from "../js/whatif.js?v=29";
+import { normalizeHeader, canonicalRows } from "../js/headers.js?v=29";
 
 const DATA = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
 

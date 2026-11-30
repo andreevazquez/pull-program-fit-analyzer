@@ -1,10 +1,10 @@
 // Role layers. Executive: the portfolio in money, service and plan. Planner: what to do this week,
 // part by part. Also the Manager tabs added in v2 (pipeline coverage, supplier scorecard, MOQ & LT).
 // Render functions return HTML strings; js/app.js wires events. No computation beyond presentation.
-import { esc, fmtN, fmtUSD, fmtM, fmtPct, fmtCost } from "./format.js?v=27";
-import { VALUE_TYPES } from "./v2.js?v=27";
-import { t, tv, tx, getLang } from "./i18n.js?v=27";
-import { badge, blockedBadge, paged } from "./ui.js?v=27";
+import { esc, fmtN, fmtUSD, fmtM, fmtPct, fmtCost } from "./format.js?v=29";
+import { VALUE_TYPES } from "./v2.js?v=29";
+import { t, tv, tx, getLang } from "./i18n.js?v=29";
+import { badge, blockedBadge, paged } from "./ui.js?v=29";
 
 const money = (v) => (Number.isFinite(v) ? fmtUSD(v) : `<span class="muted" title="${t("common.noCost")}">—</span>`);
 const dash = `<span class="muted">—</span>`;
@@ -26,7 +26,15 @@ export function renderExecTop({ E, V, pipe, score, S, P, X, B }) {
         <td class="n"><b>${fmtM(l.value)}</b></td></tr>`).join("");
   }).join("");
   const top = pipe.escalate[0];
+  const lens = (name, value, sub) => `<div class="decision-lens"><div class="lens-name">${name}</div><div class="lens-value">${value}</div><div class="lens-sub">${sub}</div></div>`;
+  const lenses = `<section class="decision-lenses" aria-label="${t("lens.title")}">
+      ${lens(t("lens.inv"), `${fmtN(E.turns_now, 1)}${arrow}${fmtN(E.turns_target, 1)}<span class="unit">${t("lens.turnsUnit")}</span>`, t("lens.invSub", { d0: fmtN(E.dio_now, 0), d1: fmtN(E.dio_target, 0) }))}
+      ${lens(t("lens.svc"), `${E.escalations}<span class="unit">${t("unit.parts")}</span>`, t("lens.svcSub", { v: fmtM(E.escalation_value) }))}
+      ${lens(t("lens.flow"), `${fmtPct(E.pull_now)}${arrow}${fmtPct(E.pull_rec)}`, t("lens.flowSub", { e: fmtPct(E.edi, 1) }))}
+      ${lens(t("lens.cost"), fmtM(E.working_capital), t("lens.costSub", { p: fmtM(E.carrying_avoided) }))}
+    </section>`;
   return `
+    ${lenses}
     <div class="story-hero exec-hero">
       ${hero(t("exec.turns"), `${fmtN(E.turns_now, 1)}${arrow}${fmtN(E.turns_target, 1)}`, t("exec.turnsSub"))}
       ${hero(t("exec.dio"), `${fmtN(E.dio_now, 0)}${arrow}${fmtN(E.dio_target, 0)}<span class="unit">${t("unit.days")}</span>`, `${fmtM(S.inv_now)} → ${fmtM(S.inv_target)}`)}

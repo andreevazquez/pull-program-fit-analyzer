@@ -21,7 +21,7 @@ import { loadCorpus, search, wrapUntrusted, injectionSignals, DOC_LIMITS } from 
 import { RiskBrief, DecisionMemo, AuditReview, parseHandoff, jsonSchemaOf } from "./crew-schema.mjs";
 import { verifyHandoffs, combineVerdict, finalizeAfterReview, auditErrorReport } from "./crew-verify.mjs";
 import { offlineRisk, offlinePlanning } from "./crew-offline.mjs";
-import { setLang, tv, tx } from "../js/i18n.js?v=27";
+import { setLang, tv, tx } from "../js/i18n.js?v=29";
 import { REPORT_TEXT } from "./crew-text.mjs";
 export { REPORT_TEXT };
 
@@ -181,6 +181,7 @@ async function runModelRole(ctx, { client, model, role, userText, maxTurns, mcpT
       } else if (u.name === "search_documents" && role !== "audit") {
         const q = u.input?.query;
         if (typeof q !== "string" || !q.trim()) { out.is_error = true; out.content = "query must be a non-empty string"; }
+        else if (++calls > CREW_LIMITS.maxToolCallsPerRole) { ctx.trace.add({ type: "limit_reached", role, source: "local", what: `tool calls (${CREW_LIMITS.maxToolCallsPerRole})` }); out.is_error = true; out.content = "Tool-call limit reached. Submit now with what you have."; }
         else out.content = searchForModel(ctx.doSearch(role, q, Number.isInteger(u.input.k) ? u.input.k : 5));
       } else if (allow.has(u.name)) {
         if (++calls > CREW_LIMITS.maxToolCallsPerRole) { ctx.trace.add({ type: "limit_reached", role, source: "local", what: `tool calls (${CREW_LIMITS.maxToolCallsPerRole})` }); out.is_error = true; out.content = "Tool-call limit reached. Submit now with what you have."; }
@@ -409,10 +410,12 @@ const VALUE_OPTS = new Set(["--parts", "--supplier", "--lang", "--model", "--max
 export function parseCrewArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a.startsWith("--")) { if (!KNOWN.has(a)) throw new Error(`unknown option ${a}. This tool has no option to pass data files: it only works on the bundled synthetic sample.`); if (VALUE_OPTS.has(a)) i++; }
+    if (a.startsWith("--")) { if (!KNOWN.has(a)) throw new Error(`unknown option ${a}. This tool has no option to pass data files: it only works on the bundled synthetic sample.`); if (VALUE_OPTS.has(a)) { const v = argv[i + 1]; if (v === undefined || v.startsWith("--")) throw new Error(`${a} requires a value`); if (!v.trim()) throw new Error(`${a} requires a non-empty value`); i++; } }
   }
+  if (["--all", "--parts", "--supplier"].filter((f) => argv.includes(f)).length > 1) throw new Error("choose only one scope: --all, --parts or --supplier");
   const opt = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined; };
   const parts = opt("parts")?.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
+  if (parts && !parts.length) throw new Error("--parts requires at least one part number");
   if (parts && parts.length > 25) throw new Error("--parts: at most 25 part numbers");
   if (parts?.some((p) => p.length > 64 || /[\u0000-\u001f]/.test(p))) throw new Error("--parts: part numbers must be short plain text");
   const supplier = opt("supplier")?.slice(0, 120);
@@ -430,10 +433,10 @@ export function parseCrewArgs(argv) {
 async function main() {
   let a;
   try { a = parseCrewArgs(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(2); }
+  // a previous run's files must never be mistaken for this run's: remove them (after valid parsing) before anything can fail
+  for (const f of ["report.md", "trace.json", "handoffs.json"]) rmSync(join(a.out, f), { force: true });
   let client = null;
   if (!a.offline) { try { client = liveClient(); } catch (e) { console.error(e.message); process.exit(2); } }
-  // a previous run's files must never be mistaken for this run's: remove them before anything can fail
-  for (const f of ["report.md", "trace.json", "handoffs.json"]) rmSync(join(a.out, f), { force: true });
   const index = loadCorpus();
   const banner = a.offline ? "OFFLINE (no model)" : `LIVE (${a.model}, Anthropic API, synthetic data only)`;
   console.log(`Planning crew · ${banner} · corpus ${index.sha256.slice(0, 12)} (${index.fragments.length} fragments) · ${a.lang}\n`);

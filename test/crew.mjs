@@ -1,7 +1,7 @@
 // Checks for the three-role planning crew (mcp/crew.mjs): Supply Risk -> Planning Decision -> Audit.
 // No API key and no network: the "model" is a scripted client injected by this test, and the trace must say MOCK.
 // Needs `npm ci --prefix mcp`. Usage: node test/crew.mjs   (exit code 0 = pass)
-import { readFileSync, existsSync, rmSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync, rmSync, readdirSync, mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -214,6 +214,23 @@ const flood = scriptedModel(({ role, n }) => reply(Array.from({ length: 12 }, (_
 const r10 = await run(flood, { all: true }, { maxTurns: 5 });
 check("tool-call limit per role is enforced: calls past the limit get an error result, not an MCP call", r10.trace.entries.filter((e) => e.type === "tool_call" && e.role === "supply_risk").length <= CREW_LIMITS.maxToolCallsPerRole);
 
+const searchFlood = (pre = []) => scriptedModel(({ role, n }) => role === "supply_risk"
+  ? (n === 1 ? reply([...pre, ...Array.from({ length: CREW_LIMITS.maxToolCallsPerRole + 1 - pre.length }, (_, i) => tu(`s${i}`, "search_documents", { query: `shortage expedite ${i}` }))])
+    : reply([tu("s9", "submit_risk_brief", brief())]))
+  : role === "planning" ? reply([tu("p9", "submit_decision_memo", memo({ decisions: [], mitigations: [], headline: "No decisions." }))])
+    : reply([tu("a9", "submit_audit_review", { commentary: "Fine.", concerns: [], recommendation: "approve" })]));
+const external = (r) => r.trace.entries.filter((e) => e.role === "supply_risk" && (e.type === "tool_call" || e.type === "retrieval")).length;
+for (const [label, pre] of [["search_documents alone", []], ["engine tool + searches", [tu("e0", "portfolio_summary", {})]]]) {
+  const fl = searchFlood(pre);
+  const isolatedMcp = await connectMcp();
+  let rs;
+  try { rs = await run(fl, undefined, { mcp: isolatedMcp }); } finally { await isolatedMcp.close(); }
+  const lastRes = JSON.stringify(fl.seen.find((s) => s.role === "supply_risk" && s.n === 2).req.messages.at(-1));
+  check(`shared tool-call limit (${label}): at most ${CREW_LIMITS.maxToolCallsPerRole} external actions run`, external(rs) === CREW_LIMITS.maxToolCallsPerRole);
+  check(`shared tool-call limit (${label}): limit_reached is traced and the excess call gets an error result`, rs.trace.entries.some((e) => e.type === "limit_reached" && e.role === "supply_risk") && lastRes.includes("Tool-call limit reached") && lastRes.includes("is_error"));
+  check(`shared tool-call limit (${label}): submit is unaffected`, rs.status === "complete" && rs.handoffs?.riskBrief !== undefined);
+}
+
 console.log("Privacy:");
 const stub = { listTools: async () => mcp.listTools(), callTool: async (a) => { const r = await mcp.callTool(a); if (a.name === "portfolio_summary") { const o = JSON.parse(r.content[0].text); o.synthetic_data = false; o.dataset = "Uploaded CSV (12 parts)"; return { content: [{ type: "text", text: JSON.stringify(o) }] }; } return r; } };
 const spy = happy();
@@ -258,6 +275,56 @@ check("options parse: scope, lang, offline", (() => { const a = parseCrewArgs(["
 check("--out outside the project is refused", (() => { try { parseCrewArgs(["--out", "/tmp/elsewhere"]); return false; } catch (e) { return /inside the project/.test(e.message); } })());
 check("--out with .. escaping is refused", (() => { try { parseCrewArgs(["--out", "out/../../../x"]); return false; } catch (e) { return /inside the project/.test(e.message); } })());
 check("control characters in --parts are refused", (() => { try { parseCrewArgs(["--parts", "A\u0007"]); return false; } catch { return true; } })());
+const badCli = (args) => spawnSync(process.execPath, [join(root, "mcp/crew.mjs"), ...args], { encoding: "utf8", env: { PATH: process.env.PATH }, timeout: 20000 });
+const failsClosed = (args, opt) => { const r = badCli(args); return r.status === 2 && r.stderr.includes(opt) && /requires a value/i.test(r.stderr) && !/Planning crew/.test(r.stdout); };
+check("CLI: --offline --parts (value missing) fails closed before MCP/model", failsClosed(["--offline", "--parts"], "--parts"));
+check("CLI: --parts at the end with no value fails closed", failsClosed(["--parts"], "--parts"));
+check("CLI: --supplier followed by a flag fails closed", failsClosed(["--supplier", "--offline"], "--supplier"));
+for (const o of ["--parts", "--supplier", "--lang", "--model", "--max-turns", "--out"]) {
+  check(`CLI: ${o} with no value fails closed (status 2, no crew banner)`, failsClosed([o], o));
+  check(`CLI: ${o} followed by --offline fails closed (status 2, no crew banner)`, failsClosed([o, "--offline"], o));
+}
+check("CLI: incompatible scopes (--parts with --supplier) fail before MCP/model", (() => { const r = badCli(["--offline", "--parts", "X1", "--supplier", "Distribuidor Norte"]); return r.status === 2 && r.stderr.trim().length > 0 && !/Planning crew/.test(r.stdout) && !/tool_call/.test(r.stdout); })());
+check("CLI: incompatible scopes (--all with --parts) fail before MCP/model", (() => { const r = badCli(["--offline", "--all", "--parts", "X1"]); return r.status === 2 && r.stderr.trim().length > 0 && !/Planning crew/.test(r.stdout); })());
+check("CLI: valid values still parse and scopes stay exclusive", (() => { const a = parseCrewArgs(["--offline", "--parts", "A1,B2", "--lang", "es", "--max-turns", "4", "--model", "m"]); return a.offline && a.task.parts?.join() === "A1,B2" && !a.task.all && a.lang === "es" && a.maxTurns === 4 && a.model === "m"; })());
+{
+  const emptyDir = join(root, "mcp", "out", "crew-empty-scope-test");
+  const stale = ["report.md", "trace.json", "handoffs.json"];
+  for (const o of ["--parts", "--supplier"]) {
+    for (const [label, v] of [["empty", ""], ["spaces", "   "], ["tab/newline", "\t \n"]]) {
+      rmSync(emptyDir, { recursive: true, force: true });
+      mkdirSync(emptyDir, { recursive: true });
+      for (const f of stale) writeFileSync(join(emptyDir, f), "stale");
+      const r = spawnSync(process.execPath, [join(root, "mcp/crew.mjs"), "--offline", o, v, "--out", emptyDir], { encoding: "utf8", env: { PATH: process.env.PATH }, timeout: 20000 });
+      check(`CLI: ${o} with ${label} value exits 2, names the option, prints no banner, keeps stale artifacts`,
+        r.status === 2 && r.stderr.includes(o) && !/Planning crew|tool_call/.test(r.stdout) && stale.every((f) => existsSync(join(emptyDir, f)) && readFileSync(join(emptyDir, f), "utf8") === "stale"),
+        `status=${r.status} stderr=${r.stderr.slice(0, 120)}`);
+    }
+    check(`parseCrewArgs: ${o} "" throws and names the option`, (() => { try { parseCrewArgs([o, ""]); return false; } catch (e) { return e.message.includes(o); } })());
+  }
+  rmSync(emptyDir, { recursive: true, force: true });
+  // every value option: blank values fail closed before parsing out/defaults and before cleanup
+  const defDir = join(root, "mcp", "out", "crew");
+  const saved = new Map(stale.map((f) => [f, existsSync(join(defDir, f)) ? readFileSync(join(defDir, f)) : null]));
+  mkdirSync(defDir, { recursive: true });
+  for (const o of ["--parts", "--supplier", "--lang", "--model", "--max-turns", "--out"]) {
+    for (const [label, v] of [["empty", ""], ["spaces", "   "], ["tab/newline", "\t \n"]]) {
+      const dir = o === "--out" ? defDir : emptyDir;
+      mkdirSync(dir, { recursive: true });
+      for (const f of stale) writeFileSync(join(dir, f), "stale");
+      const args = o === "--out" ? ["--offline", o, v] : ["--offline", o, v, "--out", emptyDir];
+      const r = spawnSync(process.execPath, [join(root, "mcp/crew.mjs"), ...args], { encoding: "utf8", env: { PATH: process.env.PATH }, timeout: 20000 });
+      check(`CLI: ${o} with ${label} value exits 2, names the option, no banner/MCP, keeps stale artifacts`,
+        r.status === 2 && r.stderr.includes(o) && !/Planning crew|tool_call/.test(r.stdout) && stale.every((f) => existsSync(join(dir, f)) && readFileSync(join(dir, f), "utf8") === "stale"),
+        `status=${r.status} stderr=${r.stderr.slice(0, 120)}`);
+      check(`parseCrewArgs: ${o} ${JSON.stringify(v)} throws and names the option`, (() => { try { parseCrewArgs([o, v]); return false; } catch (e) { return e.message.includes(o); } })());
+    }
+  }
+  for (const [f, buf] of saved) { if (buf === null) rmSync(join(defDir, f), { force: true }); else writeFileSync(join(defDir, f), buf); }
+  rmSync(emptyDir, { recursive: true, force: true });
+  check("parseCrewArgs: --parts with only separators throws", (() => { try { parseCrewArgs(["--parts", " , ,"]); return false; } catch (e) { return e.message.includes("--parts"); } })());
+  check("no scope still means --all", parseCrewArgs(["--offline"]).task.all === true);
+}
 const outDir = join(root, "mcp", "out", "crew-test");
 rmSync(outDir, { recursive: true, force: true });
 const cli = spawnSync(process.execPath, [join(root, "mcp/crew.mjs"), "--offline", "--supplier", "Distribuidor Norte", "--out", outDir], { encoding: "utf8", env: { PATH: process.env.PATH } });
@@ -268,6 +335,16 @@ const tj = existsSync(join(outDir, "trace.json")) ? JSON.parse(readFileSync(join
 check("trace.json says offline, lists the corpus hash and has entries", tj.mode === "offline" && /^[0-9a-f]{64}$/.test(tj.corpus_sha256 || "") && tj.entries?.length > 10);
 const live = spawnSync(process.execPath, [join(root, "mcp/crew.mjs"), "--supplier", "Distribuidor Norte", "--out", outDir], { encoding: "utf8", env: { PATH: process.env.PATH } });
 check("live mode without a key exits with a clear message and makes no call", live.status === 2 && /ANTHROPIC_API_KEY/.test(live.stderr));
+{
+  const staleDir = join(root, "mcp", "out", "crew-stale-test");
+  rmSync(staleDir, { recursive: true, force: true });
+  mkdirSync(staleDir, { recursive: true });
+  for (const f of ["report.md", "trace.json", "handoffs.json"]) writeFileSync(join(staleDir, f), "stale");
+  const r = spawnSync(process.execPath, [join(root, "mcp/crew.mjs"), "--supplier", "Distribuidor Norte", "--out", staleDir], { encoding: "utf8", env: { PATH: process.env.PATH } });
+  check("CLI: live without credentials exits 2 naming ANTHROPIC_API_KEY, no banner", r.status === 2 && /ANTHROPIC_API_KEY/.test(r.stderr) && !/Planning crew/.test(r.stdout));
+  check("CLI: live without credentials invalidates previous report.md, trace.json, handoffs.json", ["report.md", "trace.json", "handoffs.json"].every((f) => !existsSync(join(staleDir, f))));
+  rmSync(staleDir, { recursive: true, force: true });
+}
 rmSync(outDir, { recursive: true, force: true });
 await mcp.close();
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll crew checks passed");

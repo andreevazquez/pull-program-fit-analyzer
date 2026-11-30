@@ -638,6 +638,16 @@ export default {
   "tab.integrity": "Data integrity",
 
   /* ---------- executive layer ---------- */
+  "lens.title": "Decision lenses",
+  "lens.inv": "Inventory",
+  "lens.svc": "Service",
+  "lens.flow": "Flow",
+  "lens.cost": "Cost",
+  "lens.turnsUnit": "turns",
+  "lens.invSub": "DIO {d0} → {d1} days",
+  "lens.svcSub": "short inside lead time, {v} at risk",
+  "lens.flowSub": "pull share of spend, now → recommended; EDI {e}",
+  "lens.costSub": "cash one-time (net). Separate P&L: {p}/yr carrying avoided",
   "exec.turns": "Inventory turns",
   "exec.turnsSub": "annual material spend ÷ inventory, now vs target",
   "exec.dio": "Days of inventory",
