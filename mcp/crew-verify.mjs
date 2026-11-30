@@ -194,6 +194,13 @@ export async function verifyHandoffs({ riskBrief, memo, engine, index, retrieved
       else if ((n.metric === "exception_value_usd" || n.metric === "exception_type") && n.id && n.part_number) {
         const x = await tracked("flag_exceptions", { part_numbers: [n.part_number], limit: 50 });
         exc = x.items.find((e) => e.id === n.id && e.part_number === n.part_number) || null;
+        // Models sometimes preserve the exact type/value but construct a semantic id. Resolve only
+        // an unambiguous same-part match; wrong values, wrong types, or ambiguous matches still fail closed.
+        if (!exc && /^[a-z][a-z0-9_-]*:/.test(String(n.id)) && String(n.id).endsWith(`:${n.part_number}`)) {
+          const matches = x.items.filter((e) => e.part_number === n.part_number
+            && (n.metric === "exception_type" ? norm(e.type) === norm(n.value) : same(e.value_usd, n.value, 1)));
+          if (matches.length === 1) exc = matches[0];
+        }
         expected = n.metric === "exception_type" ? exc?.type : exc?.value_usd; call_ = { tool: "flag_exceptions", args: { part_numbers: [n.part_number] } }; tol = 1;
         if (exc && /\/\s*yr|per year/i.test(exc.value_kind || "")) period = "per_year";
       } else if (n.metric === "memo_count" && MEMO_COUNTS.has(n.id) && it.key === "memo") {
