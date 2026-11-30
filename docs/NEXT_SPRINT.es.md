@@ -11,6 +11,19 @@ Estas piezas quedan fuera del cierre actual de la Fase 3 y se mantienen como tra
 - **Cost dashboard:** hacer visible el presupuesto de turns, tool calls e input tokens por corrida.
 - **Hardening fuera de localhost:** diseñar el siguiente límite de exposición antes de permitir un runtime remoto.
 
+## Relación con handoff / hand-on
+
+Este archivo es el índice local de continuidad. Se usa junto con los mecanismos de `handoff` y `hand-on` que ya existen en cloud y Codex para transferir trabajo, dividir tareas y retomar la ejecución cuando se agota el contexto o los tokens. No duplica esos registros ni crea un sistema paralelo.
+
+Al cerrar cada fase, actualizar aquí únicamente:
+
+- pendientes que pasan a la siguiente fase o sprint;
+- decisión tomada y motivo;
+- evidencia de tests, review y deploy;
+- siguiente acción concreta para la próxima carga.
+
+El handoff/hand-on externo conserva el detalle operativo de la sesión y sus splits de trabajo.
+
 ## Regla de alcance
 
 Cerrar primero la integración offline local ya implementada. No iniciar estas piezas durante este sprint salvo que una corrección sea pequeña, aislada y no agregue ruido al cierre.
