@@ -34,6 +34,8 @@ jobs:
         run: node test/proposal.mjs
       - name: Data readiness
         run: node test/readiness.mjs
+      - name: Procurement metrics (synthetic OTIF, fill rate, exceptions and CCC)
+        run: node test/procurement.mjs
       - name: Claude skill (engine copy in sync, CLI matches the reference, ERP headers)
         run: node test/skill.mjs
       - name: MCP server and planning agent (tools match the reference, untrusted input, agent loop on a fake model)

@@ -2,11 +2,11 @@
 // Port of reference/segment.py. If this file and the Python disagree, the Python wins.
 // Pure functions, no DOM and no dependencies, so the same module runs in the browser and in Node tests.
 
-import { INSIGHT_DEFAULTS } from "./insights.js?v=44";
-import { SALES_DEFAULTS } from "./sales.js?v=44";
-import { FRESHNESS_DEFAULTS } from "./freshness.js?v=44";
-import { V2_DEFAULTS } from "./v2.js?v=44";
-import { EXC_DEFAULTS } from "./exceptions.js?v=44";
+import { INSIGHT_DEFAULTS } from "./insights.js?v=54";
+import { SALES_DEFAULTS } from "./sales.js?v=54";
+import { FRESHNESS_DEFAULTS } from "./freshness.js?v=54";
+import { V2_DEFAULTS } from "./v2.js?v=54";
+import { EXC_DEFAULTS } from "./exceptions.js?v=54";
 
 export const PROGRAMS = ["VMI", "CRP", "Kanban", "MRP"];
 

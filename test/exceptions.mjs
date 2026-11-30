@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { analyze, clonePolicy } from "../js/segment.js";
-import { insights } from "../js/insights.js?v=44";
-import { freshness } from "../js/freshness.js?v=44";
-import { pipeline, scorecard } from "../js/v2.js?v=44";
-import { exceptions, severityOf, EXC_TYPES, VALUE_KINDS, SEVERITIES } from "../js/exceptions.js?v=44";
+import { insights } from "../js/insights.js?v=54";
+import { freshness } from "../js/freshness.js?v=54";
+import { pipeline, scorecard } from "../js/v2.js?v=54";
+import { exceptions, severityOf, EXC_TYPES, VALUE_KINDS, SEVERITIES } from "../js/exceptions.js?v=54";
 import { parseCSV } from "./csv.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");

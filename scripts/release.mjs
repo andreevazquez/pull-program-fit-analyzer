@@ -24,7 +24,7 @@ for (const t of readdirSync(join(root, "test")).filter((f) => f.endsWith(".mjs")
 
 const list = (dir) => readdirSync(join(root, dir), { withFileTypes: true }).filter((d) => d.name !== "node_modules" && d.name !== "out")
   .flatMap((d) => (d.isDirectory() ? list(`${dir}/${d.name}`) : [`${dir}/${d.name}`]));
-const files = ["index.html", ...list("js"), ...list("test"), ...list("mcp")].filter((f) => /\.(html|js|mjs)$/.test(f));
+const files = ["index.html", ...list("js"), ...list("test"), ...list("mcp"), ...list("docs")].filter((f) => /\.(html|js|mjs)$/.test(f));
 const versions = files.flatMap((f) => [...readFileSync(join(root, f), "utf8").matchAll(/\?v=(\d+)"/g)].map((m) => +m[1]));
 const next = Math.max(0, ...versions) + 1;
 let touched = 0;

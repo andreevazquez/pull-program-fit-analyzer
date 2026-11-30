@@ -15,11 +15,11 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { setLang, tv, tx } from "../js/i18n.js?v=44"; // the web app's own EN/ES dictionaries
+import { setLang, tv, tx } from "../js/i18n.js?v=54"; // the web app's own EN/ES dictionaries
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_MODEL = "claude-haiku-5-5";
-const PRICES = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [4, 20] }; // USD per million tokens (in, out)
+export const PRICES = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [4, 20] }; // USD per million tokens (in, out)
 export const LIMITS = Object.freeze({ maxTurns: 10, maxToolCalls: 30, maxInputTokens: 400_000 });
 
 /* ---------- MCP connection ---------- */

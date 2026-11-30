@@ -21,7 +21,7 @@ import { loadCorpus, search, wrapUntrusted, injectionSignals, DOC_LIMITS } from 
 import { RiskBrief, DecisionMemo, AuditReview, parseHandoff, jsonSchemaOf } from "./crew-schema.mjs";
 import { verifyHandoffs, combineVerdict, finalizeAfterReview, auditErrorReport } from "./crew-verify.mjs";
 import { offlineRisk, offlinePlanning } from "./crew-offline.mjs";
-import { setLang, tv, tx } from "../js/i18n.js?v=44";
+import { setLang, tv, tx } from "../js/i18n.js?v=54";
 import { REPORT_TEXT } from "./crew-text.mjs";
 export { REPORT_TEXT };
 
