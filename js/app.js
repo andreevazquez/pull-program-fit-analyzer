@@ -1,20 +1,20 @@
-import { analyze, DEFAULT_POLICY, clonePolicy, PROGRAMS, RESULT_COLUMNS, resultRow } from "./segment.js?v=61";
-import { renderStory, destroyStory, fmtMetric } from "./story.js?v=61";
-import { insights, scenarioMetrics, SCENARIO_ROWS } from "./insights.js?v=61";
-import { exportDeck, canvasPng } from "./deck.js?v=61";
-import { esc, fmtN, fmtUSD, fmtM, fmtPct, fmtCost, fmtCompact, fmtDate } from "./format.js?v=61";
-import { sellIn } from "./sales.js?v=61";
-import { freshness, ANALYSIS_DATE, CLAIM_COLUMNS, claimRow } from "./freshness.js?v=61";
-import { pipeline, scorecard, opportunities, valuePipeline, executive, cashBridge, ESCALATION_COLUMNS, escalationRow } from "./v2.js?v=61";
-import { readiness } from "./readiness.js?v=61";
-import { normalizeHeader, canonicalRows } from "./headers.js?v=61";
-import { proposalCandidates, proposal, PROPOSAL_COLUMNS, proposalRow } from "./proposal.js?v=61";
-import { delayCandidates, delayScenario, WHATIF_COLUMNS, whatifRow } from "./whatif.js?v=61";
-import { renderExecTop, plannerActions, renderPlanner, renderPipelineTab, renderWhatIf, renderProposal, proposalText, renderReadiness, renderScorecard, renderOppsTab, drawerCoverage, renderExceptionsTab, drawerExceptions, claimTextFor } from "./layers.js?v=61";
-import { exceptions, STATUSES as XSTATUSES, SEVERITIES, CATEGORIES, resolutionCodes, EXCEPTION_COLUMNS, exceptionRow } from "./exceptions.js?v=61";
-import { renderSales, destroySales } from "./sales-view.js?v=61";
-import { t, tv, tx, getLang, setLang, onLang, applyStatic } from "./i18n.js?v=61";
-import { pc, badge, blockedBadge, paged, rowLimits, PAGE } from "./ui.js?v=61";
+import { analyze, DEFAULT_POLICY, clonePolicy, PROGRAMS, RESULT_COLUMNS, resultRow } from "./segment.js?v=65";
+import { renderStory, destroyStory, fmtMetric } from "./story.js?v=65";
+import { insights, scenarioMetrics, SCENARIO_ROWS } from "./insights.js?v=65";
+import { exportDeck, canvasPng } from "./deck.js?v=65";
+import { esc, fmtN, fmtUSD, fmtM, fmtPct, fmtCost, fmtCompact, fmtDate } from "./format.js?v=65";
+import { sellIn } from "./sales.js?v=65";
+import { freshness, ANALYSIS_DATE, CLAIM_COLUMNS, claimRow } from "./freshness.js?v=65";
+import { pipeline, scorecard, opportunities, valuePipeline, executive, cashBridge, ESCALATION_COLUMNS, escalationRow } from "./v2.js?v=65";
+import { readiness } from "./readiness.js?v=65";
+import { normalizeHeader, canonicalRows } from "./headers.js?v=65";
+import { proposalCandidates, proposal, PROPOSAL_COLUMNS, proposalRow } from "./proposal.js?v=65";
+import { delayCandidates, delayScenario, WHATIF_COLUMNS, whatifRow } from "./whatif.js?v=65";
+import { renderExecTop, plannerActions, renderPlanner, renderPipelineTab, renderWhatIf, renderProposal, proposalText, renderReadiness, renderScorecard, renderOppsTab, drawerCoverage, renderExceptionsTab, drawerExceptions, claimTextFor } from "./layers.js?v=65";
+import { exceptions, STATUSES as XSTATUSES, SEVERITIES, CATEGORIES, resolutionCodes, EXCEPTION_COLUMNS, exceptionRow } from "./exceptions.js?v=65";
+import { renderSales, destroySales } from "./sales-view.js?v=65";
+import { t, tv, tx, getLang, setLang, onLang, applyStatic } from "./i18n.js?v=65";
+import { pc, badge, blockedBadge, paged, rowLimits, PAGE } from "./ui.js?v=65";
 
 /* ---------------- state ---------------- */
 const VIEW_HASH = { "#story": "story", "#exec": "story", "#sales": "sales", "#planner": "planner", "#crew": "crew" };
@@ -36,6 +36,17 @@ const state = {
   whatif: { supplier: "", part: "", weeks: 2 }, wiCands: [], wi: null,
   prSupplier: "", prStatus: new Map(),
 };
+const THEME_STORE = "ppfa.theme";
+function applyTheme(theme) {
+  let saved = "system";
+  try { saved = localStorage.getItem(THEME_STORE) || "system"; } catch { /* storage blocked */ }
+  theme = theme || saved;
+  const chosen = theme === "dark" ? "dark" : "system";
+  document.documentElement.classList.toggle("force-dark", chosen === "dark");
+  const b = $("#themeToggle");
+  if (b) { b.textContent = t(chosen === "dark" ? "ix.themeDark" : "ix.themeSystem"); b.setAttribute("aria-pressed", String(chosen === "dark")); }
+  try { localStorage.setItem(THEME_STORE, chosen); } catch { /* private mode */ }
+}
 function emptyXFilters() { return { search: "", status: "open", sev: "", cat: "", owner: "", supplier: "", all: false }; }
 const XLIB = { STATUSES: XSTATUSES, SEVERITIES, CATEGORIES, resolutionCodes };
 function emptyFilters() {
@@ -1047,6 +1058,12 @@ function filterSupplier(sup) {
 }
 
 function bind() {
+  applyTheme();
+  $("#themeToggle")?.addEventListener("click", () => {
+    let current = "system";
+    try { current = localStorage.getItem(THEME_STORE) || "system"; } catch { /* storage blocked */ }
+    applyTheme(current === "system" ? "dark" : "system");
+  });
   $("#upload").addEventListener("change", (e) => readUpload(e.target, loadText));
   $("#export").addEventListener("click", exportCSV);
   const guide = $("#guide");
@@ -1127,6 +1144,7 @@ function renderLangToggle() {
 }
 onLang(() => {
   applyStatic();
+  applyTheme();
   renderLangToggle();
   if (state.view === "crew") $("#crewFrame").src = `docs/control-room-v2.html?lang=${encodeURIComponent(getLang())}`;
   renderSource();
