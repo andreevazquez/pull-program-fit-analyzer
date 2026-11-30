@@ -14,7 +14,8 @@
     "demo": "node agent.mjs --offline --all",
     "test": "node ../test/mcp.mjs",
     "crew": "node crew.mjs",
-    "crew:demo": "node crew.mjs --offline --supplier \"Distribuidor Norte\""
+    "crew:demo": "node crew.mjs --offline --supplier \"Distribuidor Norte\"",
+    "bridge": "node crew-bridge.mjs --port 8787"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",

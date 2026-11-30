@@ -58,6 +58,24 @@ node crew.mjs --offline --supplier "Distribuidor Norte" --lang es
 
 There is no option to pass a CSV or a file path. Output: `report.md` (verdict, findings, decisions, audit checks, trace, limitations), `trace.json` (every step with its source: `live`, `mock`, `offline`, `engine_mcp`, `local_index`, `local`; the corpus hash; token use) and `handoffs.json`. Exit code 1 when the run stops early or the verdict is FAIL.
 
+## Local Runtime Bridge
+
+The web User Console can call the offline crew through a loopback-only HTTP bridge. It never accepts a CSV, file path, API key or external write. Start it from the project root:
+
+```bash
+npm run bridge --prefix mcp
+```
+
+The bridge exposes:
+
+| Endpoint | Meaning |
+|---|---|
+| `GET /health` | Returns `offline`, `writes: false` |
+| `POST /run` | Starts a bounded offline run and returns `run_id` |
+| `GET /runs/:id` | Returns status, incremental trace and final report |
+
+The Control Room tries `http://127.0.0.1:8787`. If the bridge is not running, it keeps the deterministic browser fallback and labels it as such. The bridge is local-only and is not available from GitHub Pages without a separately approved local/server adapter.
+
 | File | Role |
 |---|---|
 | `crew.mjs` | Runtime, trace, report, CLI |
