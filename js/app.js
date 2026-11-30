@@ -1,23 +1,23 @@
-import { analyze, DEFAULT_POLICY, clonePolicy, PROGRAMS, RESULT_COLUMNS, resultRow } from "./segment.js?v=29";
-import { renderStory, destroyStory, fmtMetric } from "./story.js?v=29";
-import { insights, scenarioMetrics, SCENARIO_ROWS } from "./insights.js?v=29";
-import { exportDeck, canvasPng } from "./deck.js?v=29";
-import { esc, fmtN, fmtUSD, fmtM, fmtPct, fmtCost, fmtCompact, fmtDate } from "./format.js?v=29";
-import { sellIn } from "./sales.js?v=29";
-import { freshness, ANALYSIS_DATE, CLAIM_COLUMNS, claimRow } from "./freshness.js?v=29";
-import { pipeline, scorecard, opportunities, valuePipeline, executive, cashBridge, ESCALATION_COLUMNS, escalationRow } from "./v2.js?v=29";
-import { readiness } from "./readiness.js?v=29";
-import { normalizeHeader, canonicalRows } from "./headers.js?v=29";
-import { proposalCandidates, proposal, PROPOSAL_COLUMNS, proposalRow } from "./proposal.js?v=29";
-import { delayCandidates, delayScenario, WHATIF_COLUMNS, whatifRow } from "./whatif.js?v=29";
-import { renderExecTop, plannerActions, renderPlanner, renderPipelineTab, renderWhatIf, renderProposal, proposalText, renderReadiness, renderScorecard, renderOppsTab, drawerCoverage, renderExceptionsTab, drawerExceptions, claimTextFor } from "./layers.js?v=29";
-import { exceptions, STATUSES as XSTATUSES, SEVERITIES, CATEGORIES, resolutionCodes, EXCEPTION_COLUMNS, exceptionRow } from "./exceptions.js?v=29";
-import { renderSales, destroySales } from "./sales-view.js?v=29";
-import { t, tv, tx, getLang, setLang, onLang, applyStatic } from "./i18n.js?v=29";
-import { pc, badge, blockedBadge, paged, rowLimits, PAGE } from "./ui.js?v=29";
+import { analyze, DEFAULT_POLICY, clonePolicy, PROGRAMS, RESULT_COLUMNS, resultRow } from "./segment.js?v=31";
+import { renderStory, destroyStory, fmtMetric } from "./story.js?v=31";
+import { insights, scenarioMetrics, SCENARIO_ROWS } from "./insights.js?v=31";
+import { exportDeck, canvasPng } from "./deck.js?v=31";
+import { esc, fmtN, fmtUSD, fmtM, fmtPct, fmtCost, fmtCompact, fmtDate } from "./format.js?v=31";
+import { sellIn } from "./sales.js?v=31";
+import { freshness, ANALYSIS_DATE, CLAIM_COLUMNS, claimRow } from "./freshness.js?v=31";
+import { pipeline, scorecard, opportunities, valuePipeline, executive, cashBridge, ESCALATION_COLUMNS, escalationRow } from "./v2.js?v=31";
+import { readiness } from "./readiness.js?v=31";
+import { normalizeHeader, canonicalRows } from "./headers.js?v=31";
+import { proposalCandidates, proposal, PROPOSAL_COLUMNS, proposalRow } from "./proposal.js?v=31";
+import { delayCandidates, delayScenario, WHATIF_COLUMNS, whatifRow } from "./whatif.js?v=31";
+import { renderExecTop, plannerActions, renderPlanner, renderPipelineTab, renderWhatIf, renderProposal, proposalText, renderReadiness, renderScorecard, renderOppsTab, drawerCoverage, renderExceptionsTab, drawerExceptions, claimTextFor } from "./layers.js?v=31";
+import { exceptions, STATUSES as XSTATUSES, SEVERITIES, CATEGORIES, resolutionCodes, EXCEPTION_COLUMNS, exceptionRow } from "./exceptions.js?v=31";
+import { renderSales, destroySales } from "./sales-view.js?v=31";
+import { t, tv, tx, getLang, setLang, onLang, applyStatic } from "./i18n.js?v=31";
+import { pc, badge, blockedBadge, paged, rowLimits, PAGE } from "./ui.js?v=31";
 
 /* ---------------- state ---------------- */
-const VIEW_HASH = { "#story": "story", "#exec": "story", "#sales": "sales", "#planner": "planner" };
+const VIEW_HASH = { "#story": "story", "#exec": "story", "#sales": "sales", "#planner": "planner", "#crew": "crew" };
 const state = {
   rows: [],
   policy: clonePolicy(),
@@ -233,6 +233,8 @@ function setView(view) {
   $("#story").hidden = view !== "story";
   $("#sales").hidden = view !== "sales";
   $("#planner").hidden = view !== "planner";
+  $("#crew").hidden = view !== "crew";
+  if (view === "crew") $("#crewFrame").src = `docs/control-room-v2.html?lang=${encodeURIComponent(getLang())}`;
   for (const el of document.querySelectorAll("[data-analysis]")) el.hidden = view !== "analysis";
   history.replaceState(null, "", view === "analysis" ? location.pathname + location.search : `${location.pathname}${location.search}#${view === "story" ? "exec" : view}`);
   if (view === "analysis" && state.result) renderManager();
@@ -1126,6 +1128,7 @@ function renderLangToggle() {
 onLang(() => {
   applyStatic();
   renderLangToggle();
+  if (state.view === "crew") $("#crewFrame").src = `docs/control-room-v2.html?lang=${encodeURIComponent(getLang())}`;
   renderSource();
   const keep = { ...state.filters };
   buildPolicyForm();

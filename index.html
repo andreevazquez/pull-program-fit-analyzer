@@ -29,26 +29,26 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-  <link rel="stylesheet" href="css/styles.css?v=29">
+  <link rel="stylesheet" href="css/styles.css?v=31">
   <link rel="preload" href="data/sample_parts.csv" as="fetch" crossorigin>
-  <link rel="modulepreload" href="js/app.js?v=29">
-  <link rel="modulepreload" href="js/format.js?v=29">
-  <link rel="modulepreload" href="js/ui.js?v=29">
-  <link rel="modulepreload" href="js/story.js?v=29">
-  <link rel="modulepreload" href="js/insights.js?v=29">
-  <link rel="modulepreload" href="js/deck.js?v=29">
-  <link rel="modulepreload" href="js/sales.js?v=29">
-  <link rel="modulepreload" href="js/sales-view.js?v=29">
-  <link rel="modulepreload" href="js/freshness.js?v=29">
-  <link rel="modulepreload" href="js/v2.js?v=29">
-  <link rel="modulepreload" href="js/exceptions.js?v=29">
-  <link rel="modulepreload" href="js/i18n.js?v=29">
-  <link rel="modulepreload" href="js/i18n/en.js?v=29">
-  <link rel="modulepreload" href="js/segment.js?v=29">
-  <link rel="modulepreload" href="js/layers.js?v=29">
+  <link rel="modulepreload" href="js/app.js?v=31">
+  <link rel="modulepreload" href="js/format.js?v=31">
+  <link rel="modulepreload" href="js/ui.js?v=31">
+  <link rel="modulepreload" href="js/story.js?v=31">
+  <link rel="modulepreload" href="js/insights.js?v=31">
+  <link rel="modulepreload" href="js/deck.js?v=31">
+  <link rel="modulepreload" href="js/sales.js?v=31">
+  <link rel="modulepreload" href="js/sales-view.js?v=31">
+  <link rel="modulepreload" href="js/freshness.js?v=31">
+  <link rel="modulepreload" href="js/v2.js?v=31">
+  <link rel="modulepreload" href="js/exceptions.js?v=31">
+  <link rel="modulepreload" href="js/i18n.js?v=31">
+  <link rel="modulepreload" href="js/i18n/en.js?v=31">
+  <link rel="modulepreload" href="js/segment.js?v=31">
+  <link rel="modulepreload" href="js/layers.js?v=31">
   <script async src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" integrity="sha384-D/t0ZMqQW31H3az8ktEiNb39wyKnS82iFY52QPACM+IjKW3jDUhyIgh2PApRqJZs" crossorigin="anonymous"></script>
   <script async src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous"></script>
-  <script type="module" src="js/app.js?v=29"></script>
+  <script type="module" src="js/app.js?v=31"></script>
 </head>
 <body>
   <header class="topbar">
@@ -68,6 +68,7 @@
         <button type="button" data-view="story" data-layer="exec" aria-pressed="false" title="Director / VP: money, service and the plan" data-i18n="layer.exec" data-i18n-attr="title:ix.execTitle">Executive</button>
         <button type="button" data-view="analysis" data-layer="analysis" aria-pressed="true" title="Supply chain manager: segmentation, policy, suppliers" data-i18n="layer.manager" data-i18n-attr="title:ix.mgrTitle">Manager</button>
         <button type="button" data-view="planner" data-layer="planner" aria-pressed="false" title="Planner: what to do this week, part by part" data-i18n="layer.planner" data-i18n-attr="title:ix.plTitle">Planner</button>
+        <button type="button" data-view="crew" data-layer="crew" aria-pressed="false" title="Planning Crew: trace, evidence and audit" data-i18n="layer.crew" data-i18n-attr="title:ix.crewTitle">Crew</button>
       </div>
       <span class="source" id="source" data-i18n="ix.loading">Loading sample…</span>
       <button class="ready-pill" id="readyPill" type="button" data-layers="analysis planner" aria-haspopup="dialog" hidden></button>
@@ -98,6 +99,9 @@
       <section class="story" id="story" aria-label="Story" data-i18n-attr="aria-label:ix.overview" hidden></section>
       <section class="story" id="sales" aria-label="Supplier impact: the suppliers' view of the policy" data-i18n-attr="aria-label:ix.supImpactAria" hidden></section>
       <section id="planner" aria-label="Planner" data-i18n-attr="aria-label:layer.planner" hidden></section>
+      <section id="crew" aria-label="Planning Crew" data-i18n-attr="aria-label:layer.crew" hidden>
+        <iframe id="crewFrame" class="crew-frame" src="docs/control-room-v2.html" title="Planning Crew Control Room" loading="lazy"></iframe>
+      </section>
 
       <section class="kpis" id="kpis" aria-label="Summary" data-i18n-attr="aria-label:deck.summaryEyebrow" data-analysis></section>
 

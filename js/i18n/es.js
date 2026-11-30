@@ -78,6 +78,8 @@ export default {
   "layer.exec": "Director",
   "layer.manager": "Gerente",
   "layer.planner": "Planeador",
+  "layer.crew": "Crew",
+  "ix.crewTitle": "Planning Crew: traza, evidencia y auditoría",
   "header.noData": "Sin datos cargados",
   "header.source": "{file} · {n} filas",
   "common.sampleTag": "(muestra)",

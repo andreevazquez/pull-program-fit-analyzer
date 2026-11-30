@@ -100,6 +100,7 @@ a { color: var(--focus); }
 
 /* ---------- layout ---------- */
 .layout { display: flex; align-items: flex-start; }
+.crew-frame { width: 100%; min-height: 900px; border: 0; border-radius: var(--radius); background: #0b1016; }
 main { flex: 1; min-width: 0; padding: 12px 16px 24px; display: grid; gap: 12px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; min-width: 0; }
 .card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }

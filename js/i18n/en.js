@@ -78,6 +78,8 @@ export default {
   "layer.exec": "Executive",
   "layer.manager": "Manager",
   "layer.planner": "Planner",
+  "layer.crew": "Crew",
+  "ix.crewTitle": "Planning Crew: trace, evidence and audit",
   "header.noData": "No data loaded",
   "header.source": "{file} · {n} rows",
   "common.sampleTag": "(sample)",
