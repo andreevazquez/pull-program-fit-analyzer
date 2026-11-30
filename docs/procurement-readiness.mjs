@@ -1,4 +1,4 @@
-import { serviceKpis, workingCapital } from "../js/procurement.js?v=61";
+import { serviceKpis, workingCapital } from "../js/procurement.js?v=65";
 
 const asOf = "2026-11-04";
 const parseCsv = (text) => {

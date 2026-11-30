@@ -4,7 +4,7 @@
 // evidence means hold, not move; every risk finding gets its own mitigation (a program move is not one); an explicit part
 // list is decided in full; no figure is typed into text: each one is a {{...}} reference to a structured claim, a cited
 // document claim or the engine's own text, which the audit resolves and the report prints with its source.
-import { tv } from "../js/i18n.js?v=61";
+import { tv } from "../js/i18n.js?v=65";
 import { REPORT_TEXT } from "./crew-text.mjs";
 import { supplierSlug, categoryOf } from "./crew-verify.mjs";
 

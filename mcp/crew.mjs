@@ -20,7 +20,7 @@ import { loadCorpus, search, wrapUntrusted, injectionSignals, DOC_LIMITS } from 
 import { RiskBrief, DecisionMemo, AuditReview, parseHandoff, jsonSchemaOf } from "./crew-schema.mjs";
 import { verifyHandoffs, combineVerdict, finalizeAfterReview, auditErrorReport } from "./crew-verify.mjs";
 import { offlineRisk, offlinePlanning } from "./crew-offline.mjs";
-import { setLang, tv, tx } from "../js/i18n.js?v=61";
+import { setLang, tv, tx } from "../js/i18n.js?v=65";
 import { REPORT_TEXT } from "./crew-text.mjs";
 import { liveClient, isLiveClient, resolveRuntime, resolveBudget, budgetExceeded, provenance, makeTranscript, validateTranscript, assertTranscriptCorpus, requestDigest, redact, containsSecretLike, sha256 as sha, RuntimeConfigError, DEFAULT_BUDGET, HARD_LIMITS } from "./crew-runtime.mjs";
 export { REPORT_TEXT, liveClient, isLiveClient, RuntimeConfigError };
