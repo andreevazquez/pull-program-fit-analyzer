@@ -15,6 +15,9 @@ check("OTIF synthetic metric is visible", html.includes("OTIF · 71.4%") && /syn
 check("unit fill synthetic metric is visible", html.includes("Unit fill · 98.7%") && html.includes("Line fill"));
 check("CCC synthetic metric is visible", html.includes("CCC · 48.5 days") && html.includes("DSO"));
 check("offline response does not claim live", html.includes("No model call · no purchase action"));
+check("Control Room localizes console controls and prompt payloads", html.includes("set('#answerLabel','Crew response')") && html.includes("data-prompt-en"));
+check("fallback answers state their scope instead of inventing part findings", html.includes("Bridge unavailable") && !html.includes("Planning reviews FX-POW-1784, FX-DIS-1910 and FX-BOA-1567 against VMI agreements and lead time."));
+check("trace replay ends with all stations complete", html.includes("if(pos===events.length&&events.length){document.querySelectorAll('.station').forEach") && html.includes("REPLAY"));
 
 if (failures) { console.error(`\n${failures} check(s) failed`); process.exit(1); }
 console.log("\nAll Control Room offline console checks passed");
