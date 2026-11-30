@@ -3,8 +3,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { analyze, clonePolicy } from "../js/segment.js?v=32";
-import { readiness, FILES, READY_STATES } from "../js/readiness.js?v=32";
+import { analyze, clonePolicy } from "../js/segment.js?v=33";
+import { readiness, FILES, READY_STATES } from "../js/readiness.js?v=33";
 import { parseCSV } from "./csv.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
