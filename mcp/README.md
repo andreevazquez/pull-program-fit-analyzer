@@ -46,7 +46,7 @@ Three roles hand work to each other through typed handoffs, call the engine over
 node crew.mjs --offline --supplier "Distribuidor Norte" --lang es
 ```
 
-`--offline` uses a deterministic playbook for the roles: no model, no key, nothing leaves the machine. Live: `export ANTHROPIC_API_KEY=...` in your shell, then drop `--offline`. The crew reads the key only from the environment, never from `.env`, and always uses the Anthropic endpoint. Live mode sends **synthetic** engine output and document fragments to the API; use it with the bundled sample only. It has been tested on scripted models, not yet against the real API.
+`--offline` uses a deterministic playbook for the roles: no model, no key, nothing leaves the machine. Live requires an explicit `--live` plus `ANTHROPIC_API_KEY`; omitting the mode is rejected. The crew reads the key only from the environment, never from `.env`, and always uses the Anthropic endpoint. Live mode sends **synthetic** engine output and document fragments to the API; use it with the bundled sample only. It has been tested on scripted models, not yet against the real API.
 
 | Option | Meaning |
 |---|---|

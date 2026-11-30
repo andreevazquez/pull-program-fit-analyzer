@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { serviceKpis, bySupplier, bySupplierPeriod, procurementExceptions, exceptionTotals, workingCapital, procurementReadiness, COMM_TOPICS } from "../js/procurement.js?v=55";
+import { serviceKpis, bySupplier, bySupplierPeriod, procurementExceptions, exceptionTotals, workingCapital, procurementReadiness, COMM_TOPICS } from "../js/procurement.js?v=61";
 import { parseCSV } from "./csv.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");

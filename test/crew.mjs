@@ -333,14 +333,14 @@ check("the console shows the mode banner and a role-by-role trace", /OFFLINE/.te
 check("it writes report.md, trace.json and handoffs.json inside mcp/out", ["report.md", "trace.json", "handoffs.json"].every((f) => existsSync(join(outDir, f))));
 const tj = existsSync(join(outDir, "trace.json")) ? JSON.parse(readFileSync(join(outDir, "trace.json"), "utf8")) : {};
 check("trace.json says offline, lists the corpus hash and has entries", tj.mode === "offline" && /^[0-9a-f]{64}$/.test(tj.corpus_sha256 || "") && tj.entries?.length > 10);
-const live = spawnSync(process.execPath, [join(root, "mcp/crew.mjs"), "--supplier", "Distribuidor Norte", "--out", outDir], { encoding: "utf8", env: { PATH: process.env.PATH } });
+const live = spawnSync(process.execPath, [join(root, "mcp/crew.mjs"), "--live", "--supplier", "Distribuidor Norte", "--out", outDir], { encoding: "utf8", env: { PATH: process.env.PATH } });
 check("live mode without a key exits with a clear message and makes no call", live.status === 2 && /ANTHROPIC_API_KEY/.test(live.stderr));
 {
   const staleDir = join(root, "mcp", "out", "crew-stale-test");
   rmSync(staleDir, { recursive: true, force: true });
   mkdirSync(staleDir, { recursive: true });
   for (const f of ["report.md", "trace.json", "handoffs.json"]) writeFileSync(join(staleDir, f), "stale");
-  const r = spawnSync(process.execPath, [join(root, "mcp/crew.mjs"), "--supplier", "Distribuidor Norte", "--out", staleDir], { encoding: "utf8", env: { PATH: process.env.PATH } });
+  const r = spawnSync(process.execPath, [join(root, "mcp/crew.mjs"), "--live", "--supplier", "Distribuidor Norte", "--out", staleDir], { encoding: "utf8", env: { PATH: process.env.PATH } });
   check("CLI: live without credentials exits 2 naming ANTHROPIC_API_KEY, no banner", r.status === 2 && /ANTHROPIC_API_KEY/.test(r.stderr) && !/Planning crew/.test(r.stdout));
   check("CLI: live without credentials invalidates previous report.md, trace.json, handoffs.json", ["report.md", "trace.json", "handoffs.json"].every((f) => !existsSync(join(staleDir, f))));
   rmSync(staleDir, { recursive: true, force: true });

@@ -116,7 +116,7 @@ cd mcp && npm ci
 node crew.mjs --offline --supplier "Distribuidor Norte" --lang es
 ```
 
-The run prints every step as it happens and writes `out/crew/report.md`, `trace.json` and `handoffs.json`. Live: export `ANTHROPIC_API_KEY` and drop `--offline`.
+The run prints every step as it happens and writes `out/crew/report.md`, `trace.json` and `handoffs.json`. Live requires `--live` and an explicit `ANTHROPIC_API_KEY`; omitting the mode is rejected.
 
 ## From demo to production
 

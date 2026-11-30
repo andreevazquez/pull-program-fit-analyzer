@@ -86,7 +86,7 @@ The engine is also exposed as tools through a local **MCP server** ([mcp/](mcp/R
 - The same server works from Claude Desktop or Claude Code.
 - Architecture on one page: [docs/AGENT_ARCHITECTURE.md](docs/AGENT_ARCHITECTURE.md) ([español](docs/AGENT_ARCHITECTURE.es.md)).
 
-A **three-role crew** (`mcp/crew.mjs`, command line only) chains Supply Risk, Planning Decision and Audit through typed handoffs. The roles call the engine over MCP and search a small corpus of **fictional** policy, supplier and playbook documents, with fragment citations, "no evidence" and conflicting-evidence handling, and prompt-injection flags (document text is untrusted data). The audit re-reads every claimed number from the engine without a model; a model's review can only tighten the verdict. Every trace entry is labelled `live`, `mock` or `offline`. The web app does not run or show the crew, and live mode has been tested only on scripted models.
+A **three-role crew** (`mcp/crew.mjs`, command line only) chains Supply Risk, Planning Decision and Audit through typed handoffs. The roles call the engine over MCP and search a small corpus of **fictional** policy, supplier and playbook documents, with fragment citations, "no evidence" and conflicting-evidence handling, and prompt-injection flags (document text is untrusted data). The audit re-reads every claimed number from the engine without a model; a model's review can only tighten the verdict. Every trace entry is labelled `live`, `mock`, `replay` or `offline`; live requires an explicit `--live` opt-in. The web app does not run or show the crew, and live mode has been tested only on scripted models.
 
 ```bash
 cd mcp && npm ci && node crew.mjs --offline --supplier "Distribuidor Norte"

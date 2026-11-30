@@ -35,9 +35,18 @@ Cerrar primero la integración offline local ya implementada. No adelantar los p
 - EN/ES parity de la User Console y Procurement readiness verificada.
 - Evidencia: `node test/procurement.mjs`, `node test/control-room.mjs`, `node scripts/release.mjs` y revisión Codex sin hallazgos abiertos después de corregir los P2/P1.
 
-## Siguiente acción: Fase 5
+## Cierre de Fase 5
 
-Implementar live controlado al final del flujo: límites explícitos, fallback offline, etiquetado `LIVE/OFFLINE/MOCK/REPLAY`, cost guardrails y sin convertir el bridge local en backend live por defecto.
+- Runtime guardrails centralizados en `mcp/crew-runtime.mjs`: modos cerrados `LIVE/OFFLINE/MOCK/REPLAY`, provenance explícito, endpoint Anthropic fijo y opt-in live obligatorio.
+- Budgets verificables: turns por role, tool calls por role, input tokens y cost cap solo cuando el caller entrega pricing explícito; no se adivinan precios.
+- `REPLAY` valida schema, tamaño, contenido key-like, request digest y `corpus_sha256`; nunca usa red.
+- El bridge web permanece `OFFLINE`, local, read-only y sin acceso al modo live.
+- Budget/refusal/error genera resultado estructurado, conserva trace y no publica secrets en transcripts.
+- Evidencia: `node scripts/release.mjs`, `test/crew.mjs`, `test/crew-runtime.mjs`, suite completa y revisión independiente de Codex sin hallazgos abiertos.
+
+## Siguiente acción: Fase 6
+
+Validar el flujo final de demo y hacer el gate manual de una única corrida `LIVE`, solo con autorización explícita y datos sintéticos. La corrida real de Anthropic no se ejecutó durante Fase 5.
 
 ## Estado al cierre de Fase 3
 

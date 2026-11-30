@@ -3,7 +3,8 @@
 export const REPORT_TEXT = {
   en: {
     title: "Planning crew report", scope: "Scope", mode: "Mode",
-    mode_live: (m) => `LIVE: roles written by ${m} through the Anthropic API`, mode_mock: "MOCK: a scripted model injected by a test or demo harness; no API call was made", mode_offline: "OFFLINE: no model; a deterministic playbook wrote the roles",
+    mode_live: (m) => `LIVE: roles written by ${m} through the Anthropic API`, mode_mock: "MOCK: a scripted model injected by a test or demo harness; no API call was made", mode_replay: (m) => `REPLAY: recorded ${m} responses were re-served; no API call was made`, mode_offline: "OFFLINE: no model; a deterministic playbook wrote the roles",
+    runtime: "Runtime guardrails", runtime_line: (calls, input, limit, turns, tools) => `${calls} model calls · ${input}/${limit} input tokens · max ${turns} turns/role · max ${tools} tool calls/role`, runtime_cost: (used, cap) => `estimated cost ${used ?? "n/a"} / cap ${cap} USD`, budget_hit: (what, limit, used) => `${what} limit ${limit} reached (used ${used})`,
     privacy_live: "Privacy: this run sent synthetic engine output and synthetic document fragments to the Anthropic API. Nothing else was sent. Never point it at real company data.",
     privacy_local: "Privacy: No data left this machine in this run (no model was called).",
     verdict: "Verdict", v_pass: "PASS", v_pass_with_warnings: "PASS WITH WARNINGS", v_fail: "FAIL", det: "deterministic", model_review: "model review", none: "none",
@@ -42,7 +43,8 @@ export const REPORT_TEXT = {
   },
   es: {
     title: "Reporte del equipo de planeación", scope: "Alcance", mode: "Modo",
-    mode_live: (m) => `LIVE: roles escritos por ${m} mediante la API de Anthropic`, mode_mock: "MOCK: un modelo guionado inyectado por una prueba o demo; no hubo llamada a ninguna API", mode_offline: "OFFLINE: sin modelo; un playbook determinista escribió los roles",
+    mode_live: (m) => `LIVE: roles escritos por ${m} mediante la API de Anthropic`, mode_mock: "MOCK: un modelo guionado inyectado por una prueba o demo; no hubo llamada a ninguna API", mode_replay: (m) => `REPLAY: se re sirvieron ${m} respuestas registradas; no hubo llamada a ninguna API`, mode_offline: "OFFLINE: sin modelo; un playbook determinista escribió los roles",
+    runtime: "Guardrails del runtime", runtime_line: (calls, input, limit, turns, tools) => `${calls} llamadas al modelo · ${input}/${limit} tokens de entrada · máximo ${turns} turnos/rol · máximo ${tools} tool calls/rol`, runtime_cost: (used, cap) => `costo estimado ${used ?? "no disponible"} / límite ${cap} USD`, budget_hit: (what, limit, used) => `se alcanzó el límite de ${what}: ${limit} (usado ${used})`,
     privacy_live: "Privacidad: esta corrida envió salidas sintéticas del motor y fragmentos sintéticos de documentos a la API de Anthropic. Nada más. Nunca la apuntes a datos reales de una empresa.",
     privacy_local: "Privacidad: ningún dato salió de esta máquina en esta corrida (no se llamó a ningún modelo).",
     verdict: "Veredicto", v_pass: "APROBADO", v_pass_with_warnings: "APROBADO CON ADVERTENCIAS", v_fail: "RECHAZADO", det: "determinista", model_review: "revisión del modelo", none: "ninguna",
