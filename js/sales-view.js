@@ -1,8 +1,8 @@
 // Supplier impact view: the same parts from the supplier's side. Charts only, one takeaway each,
 // headlines computed from sellIn() so they follow the Policy panel live.
-import { theme, legend, axisCat, axisVal, money, opts } from "./story.js?v=69";
-import { esc, fmtM, fmtPct, fmtN, plain } from "./format.js?v=69";
-import { t as tr } from "./i18n.js?v=69";
+import { theme, legend, axisCat, axisVal, money, opts } from "./story.js?v=80";
+import { esc, fmtM, fmtPct, fmtN, plain } from "./format.js?v=80";
+import { t as tr } from "./i18n.js?v=80";
 
 const charts = new Map();
 const pct = fmtPct;

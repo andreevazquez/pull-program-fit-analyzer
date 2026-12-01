@@ -20,7 +20,7 @@ import { loadCorpus, search, wrapUntrusted, injectionSignals, DOC_LIMITS } from 
 import { RiskBrief, DecisionMemo, AuditReview, parseHandoff, jsonSchemaOf } from "./crew-schema.mjs";
 import { verifyHandoffs, combineVerdict, finalizeAfterReview, auditErrorReport } from "./crew-verify.mjs";
 import { offlineRisk, offlinePlanning } from "./crew-offline.mjs";
-import { setLang, tv, tx } from "../js/i18n.js?v=69";
+import { setLang, tv, tx } from "../js/i18n.js?v=80";
 import { REPORT_TEXT } from "./crew-text.mjs";
 import { liveClient, isLiveClient, resolveRuntime, resolveBudget, budgetExceeded, provenance, makeTranscript, validateTranscript, assertTranscriptCorpus, requestDigest, redact, containsSecretLike, sha256 as sha, RuntimeConfigError, DEFAULT_BUDGET, HARD_LIMITS } from "./crew-runtime.mjs";
 export { REPORT_TEXT, liveClient, isLiveClient, RuntimeConfigError };
@@ -74,6 +74,32 @@ const SUBMIT = {
   planning: { name: "submit_decision_memo", schema: DecisionMemo, description: "Submit the decision memo for the Audit role. Call once, when done." },
   audit: { name: "submit_audit_review", schema: AuditReview, description: "Submit your review: approve, revise or reject, with concerns." },
 };
+
+async function validateExceptionClaimIds(role, value, ctx) {
+  const rows = role === "supply_risk"
+    ? (value.findings || []).flatMap((f) => f.numbers || [])
+    : [(value.numbers || []), ...(value.decisions || []).map((d) => d.numbers || [])].flat();
+  const claims = rows.filter((n) => ["exception_type", "exception_value_usd"].includes(n.metric) && n.part_number);
+  const errors = [];
+  const byPart = new Map();
+  for (const row of ctx.toolLog.filter((x) => x.role === role && x.tool === "flag_exceptions")) {
+    for (const item of row.output?.items || []) {
+      if (!byPart.has(item.part_number)) byPart.set(item.part_number, []);
+      byPart.get(item.part_number).push(item);
+    }
+  }
+  if (!byPart.size) errors.push("no prior flag_exceptions result is available; retrieve the exception list before submitting");
+  for (const n of claims) {
+    const items = byPart.get(n.part_number) || [];
+    const item = n.id && items.find((e) => e.id === n.id && e.part_number === n.part_number);
+    if (!item) {
+      const valid = items.map((e) => e.id).join(", ");
+      errors.push(`${n.metric} ${n.part_number}: copy the exact id from flag_exceptions; valid ids: ${valid || "none"}`);
+    }
+    if (errors.length >= 8) break;
+  }
+  return errors;
+}
 const ALLOW = {
   supply_risk: new Set(["portfolio_summary", "find_parts", "classify_part", "flag_exceptions", "supplier_delay_whatif"]),
   planning: new Set(["portfolio_summary", "find_parts", "classify_part", "explain_recommendation"]),
@@ -100,11 +126,13 @@ function fmtEntry(e) {
 
 /* ---------- shared context: every engine call and retrieval is traced and logged the same way, model or offline ---------- */
 function makeContext({ mcp, index, trace, mode, model, readOnly, budget }) {
-  const ctx = { mcp, index, trace, mode, model, readOnly, budget, toolLog: [], blocked: [], toolCallsByRole: new Map(), retrieved: { risk: new Set(), planning: new Set() }, conflicts: new Map(), usage: { input: 0, output: 0, calls: 0 }, lastInput: 0, transcript: [], transcriptUnsafe: false, exceeded: null };
-  ctx.callEngine = async (role, name, args) => {
-    const calls = (ctx.toolCallsByRole.get(role) || 0) + 1;
-    ctx.toolCallsByRole.set(role, calls);
-    if (calls > budget.maxToolCallsPerRole) {
+  const ctx = { mcp, index, trace, mode, model, readOnly, budget, toolLog: [], blocked: [], toolCallsByRole: new Map(), internalEngineCache: new Map(), retrieved: { risk: new Set(), planning: new Set() }, conflicts: new Map(), usage: { input: 0, output: 0, calls: 0 }, lastInput: 0, transcript: [], transcriptUnsafe: false, exceeded: null };
+  ctx.callEngine = async (role, name, args, internal = false) => {
+    const cacheKey = `${name}:${JSON.stringify(args)}`;
+    if (internal && ctx.internalEngineCache.has(cacheKey)) return ctx.internalEngineCache.get(cacheKey);
+    const calls = (ctx.toolCallsByRole.get(role) || 0) + (internal ? 0 : 1);
+    if (!internal) ctx.toolCallsByRole.set(role, calls);
+    if (!internal && calls > budget.maxToolCallsPerRole) {
       trace.add({ type: "limit_reached", role, source: "local", what: `tool calls (${budget.maxToolCallsPerRole})`, limit: budget.maxToolCallsPerRole, used: calls });
       return { isError: true, text: `Tool-call limit reached for ${role}.`, parsed: null };
     }
@@ -114,7 +142,9 @@ function makeContext({ mcp, index, trace, mode, model, readOnly, budget }) {
     let parsed = null; if (!r.isError) { try { parsed = JSON.parse(text); } catch { /* keep text */ } }
     trace.add({ type: "tool_call", role, source: "engine_mcp", tool: name, input: args, ok: !r.isError, ms: Date.now() - t0, bytes: text.length });
     if (!r.isError && role !== "audit") ctx.toolLog.push({ role, tool: name, ok: true, output: parsed });
-    return { isError: !!r.isError, text, parsed };
+    const result = { isError: !!r.isError, text, parsed };
+    if (internal) ctx.internalEngineCache.set(cacheKey, result);
+    return result;
   };
   ctx.doSearch = (role, query, k = 5) => {
     const r = search(index, query, { k });
@@ -148,13 +178,16 @@ async function runModelRole(ctx, { client, model, role, userText, mcpTools }) {
   ctx.trace.add({ type: "role_start", role, source: ctx.mode });
   let calls = 0;
   const overBudget = (x) => { ctx.exceeded = x; ctx.trace.add({ type: "limit_reached", role, source: "local", what: x.what, limit: x.limit, used: x.used, ...(x.projected !== undefined ? { projected: x.projected } : {}) }); return { status: "budget", error: `${x.what} budget reached` }; };
+  const system = ["live", "replay"].includes(ctx.mode)
+    ? [{ type: "text", text: SYSTEM_PROMPTS[role], cache_control: { type: "ephemeral" } }]
+    : SYSTEM_PROMPTS[role];
   for (let turn = 1; turn <= maxTurns; turn++) {
     // stop before a call that the budget cannot afford (the next request is at least as large as the last one)
-    const projectedInput = Math.ceil(JSON.stringify({ model, max_tokens: B.maxOutputTokensPerCall, system: SYSTEM_PROMPTS[role], tools, messages }).length / 4);
+    const projectedInput = Math.ceil(JSON.stringify({ model, max_tokens: B.maxOutputTokensPerCall, system, tools, messages }).length / 4);
     const pre = budgetExceeded(B, ctx.usage, projectedInput);
     if (pre) return overBudget(pre);
     let res;
-    const req = { model, max_tokens: B.maxOutputTokensPerCall, system: SYSTEM_PROMPTS[role], tools, messages };
+    const req = { model, max_tokens: B.maxOutputTokensPerCall, system, tools, messages };
     const digest = ctx.mode === "offline" ? null : requestDigest(req);
     try { res = await client.messages.create(req); }
     catch (e) { return { status: "error", error: redact(e?.message || e) }; }
@@ -185,8 +218,12 @@ async function runModelRole(ctx, { client, model, role, userText, mcpTools }) {
       const out = { type: "tool_result", tool_use_id: u.id };
       if (u.name === sub.name) {
         const p = parseHandoff(sub.schema, u.input);
-        if (p.ok) { submitted = p.value; out.content = "Accepted."; }
-        else { ctx.trace.add({ type: "submission_rejected", role, source: "local", errors: p.errors }); out.is_error = true; out.content = `Invalid submission, fix and call ${sub.name} again: ${p.errors.join("; ")}`; }
+        if (p.ok) {
+          const idErrors = ctx.mode === "live" && role === "supply_risk"
+            ? await validateExceptionClaimIds(role, p.value, ctx) : [];
+          if (!idErrors.length) { submitted = p.value; out.content = "Accepted."; }
+          else { ctx.trace.add({ type: "submission_rejected", role, source: "local", errors: idErrors }); out.is_error = true; out.content = `Invalid submission, fix and call ${sub.name} again: ${idErrors.join("; ")}`; }
+        } else { ctx.trace.add({ type: "submission_rejected", role, source: "local", errors: p.errors }); out.is_error = true; out.content = `Invalid submission, fix and call ${sub.name} again: ${p.errors.join("; ")}`; }
       } else if (u.name === "search_documents" && role !== "audit") {
         const q = u.input?.query;
         if (typeof q !== "string" || !q.trim()) { out.is_error = true; out.content = "query must be a non-empty string"; }

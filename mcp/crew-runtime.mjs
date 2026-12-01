@@ -144,7 +144,12 @@ export function provenance({ mode, model, budget, usage, replay = null, allowLiv
 }
 
 /* ---------- transcript (record live/mock, replay without a network) ---------- */
-export const requestDigest = (req) => sha256({ model: req.model, system: req.system, tools: req.tools, messages: req.messages });
+export const requestDigest = (req) => {
+  const system = Array.isArray(req.system)
+    ? req.system.map((b) => typeof b === "string" ? b : b?.text || "").join("\n")
+    : req.system;
+  return sha256({ model: req.model, system, tools: req.tools, messages: req.messages });
+};
 
 export function makeTranscript({ source_mode, model, corpus_sha256, responses }) {
   return { schema: TRANSCRIPT_SCHEMA, synthetic: true, source_mode, model, corpus_sha256, responses };
@@ -183,7 +188,10 @@ export function assertTranscriptCorpus(t, corpusSha256) {
 export function replayClient(t) {
   const counts = {};
   return { messages: { create: async (req) => {
-    const role = /ROLE: (\w+)/.exec(String(req.system || ""))?.[1] ?? "unknown";
+    const systemText = Array.isArray(req.system)
+      ? req.system.map((b) => typeof b === "string" ? b : b?.text || "").join("\n")
+      : String(req.system || "");
+    const role = /ROLE: (\w+)/.exec(systemText)?.[1] ?? "unknown";
     counts[role] = (counts[role] || 0) + 1;
     const rec = t.responses.find((r) => r.role === role && r.n === counts[role]);
     if (!rec) throw new Error(`replay exhausted: no recorded response for ${role} turn ${counts[role]}`);
