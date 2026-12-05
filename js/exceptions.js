@@ -5,9 +5,9 @@
 //             quality hold, shipment delay). Spec: docs/specs/V3_SPEC.md.
 // Every item has impact $ (with its value kind), weeks to impact, severity, owner, SLA and status.
 // Value kinds are different money and are never added into one total.
-import { ANALYSIS_DATE, parseDate } from "./freshness.js?v=82";
-import { projectCoverage } from "./v2.js?v=82";
-import { fmtM } from "./format.js?v=82";
+import { ANALYSIS_DATE, parseDate } from "./freshness.js?v=83";
+import { projectCoverage } from "./v2.js?v=83";
+import { fmtM } from "./format.js?v=83";
 
 export const EXC_DEFAULTS = Object.freeze({
   exc_now_weeks: 2,         // supply impact within this many weeks = act now

@@ -1,9 +1,9 @@
 // Story view: charts only, one takeaway per chart, for steering meetings.
 // Every headline is computed from the current result, so it follows the Policy panel.
-import { PROGRAMS } from "./segment.js?v=82";
-import { SCENARIO_ROWS } from "./insights.js?v=82";
-import { esc, fmtM, fmtPct, fmtN, plain } from "./format.js?v=82";
-import { t as tr, tx } from "./i18n.js?v=82";
+import { PROGRAMS } from "./segment.js?v=83";
+import { SCENARIO_ROWS } from "./insights.js?v=83";
+import { esc, fmtM, fmtPct, fmtN, plain } from "./format.js?v=83";
+import { t as tr, tx } from "./i18n.js?v=83";
 
 const charts = new Map();
 

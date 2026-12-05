@@ -10,12 +10,12 @@
 // Engine modules (segment, insights, v2, freshness, exceptions) build their English text with
 // tl("en", key, vars) and also keep { k, v } (msg()); the UI renders that message with tm() in the
 // current language. So tests and CSV exports stay English, and the screen follows the toggle.
-import en from "./i18n/en.js?v=82";
-import { fmtFor, setFormatLang } from "./format.js?v=82";
+import en from "./i18n/en.js?v=83";
+import { fmtFor, setFormatLang } from "./format.js?v=83";
 
 // English is always loaded (fallback, and the source of the engine templates); other languages load on demand.
 export const DICTS = { en };
-const LOADERS = { es: () => import("./i18n/es.js?v=82") };
+const LOADERS = { es: () => import("./i18n/es.js?v=83") };
 async function loadDict(l) { if (!DICTS[l] && LOADERS[l]) DICTS[l] = (await LOADERS[l]()).default; }
 export const LANGS = ["en", "es"];
 const STORE = "ppfa.lang";
