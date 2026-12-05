@@ -178,7 +178,7 @@ export async function verifyHandoffs({ riskBrief, memo, engine, index, retrieved
   for (const it of items) for (const [idx, n] of it.numbers.entries()) {
     numbers.checked++;
     const where = `${it.where}: ${n.metric}`;
-    let expected, call_, tol = 0, supported = true, exc = null, period = null, engineWeeks = null; // weeks count only where the engine call used them
+    let expected, call_, tol = 0, supported = true, exc = null, period = null, engineWeeks = null, weekMismatch = false; // weeks count only where the engine call used them
     try {
       if (n.part_number && PART_METRICS[n.metric]) {
         const spec = PART_METRICS[n.metric];
@@ -201,7 +201,8 @@ export async function verifyHandoffs({ riskBrief, memo, engine, index, retrieved
             && (n.metric === "exception_type" ? norm(e.type) === norm(n.value) : same(e.value_usd, n.value, 1)));
           if (matches.length === 1) exc = matches[0];
         }
-        expected = n.metric === "exception_type" ? exc?.type : exc?.value_usd; call_ = { tool: "flag_exceptions", args: { part_numbers: [n.part_number] } }; tol = 1;
+        expected = n.metric === "exception_type" ? exc?.type : exc?.value_usd; call_ = { tool: "flag_exceptions", args: { part_numbers: [n.part_number] } }; tol = 1; engineWeeks = exc?.weeks_to_impact ?? null;
+        weekMismatch = !!exc && n.weeks != null && !same(n.weeks, exc.weeks_to_impact, 0);
         if (exc && /\/\s*yr|per year/i.test(exc.value_kind || "")) period = "per_year";
       } else if (n.metric === "memo_count" && MEMO_COUNTS.has(n.id) && it.key === "memo") {
         expected = n.id === "mitigations" ? mitigations.length : decisions.filter((d) => d.action === n.id).length; call_ = { tool: "(decision memo)", args: { count: n.id } };
@@ -211,6 +212,7 @@ export async function verifyHandoffs({ riskBrief, memo, engine, index, retrieved
       numbers.mismatched++; add("number", "fail", `${where}: the engine call failed (${String(e.message).slice(0, 80)}); the claim could not be verified.`); continue;
     }
     if (!supported) { numbers.unverifiable++; add("number", "warn", `${where} cannot be verified against the engine (unknown metric or missing keys). It is not counted as verified, and prose cannot cite it.`); continue; }
+    if (weekMismatch) { numbers.mismatched++; add("number", "fail", `${where}: claimed week ${n.weeks} does not match the engine's weeks_to_impact (${engineWeeks}).`, { claimed: n.weeks, expected: engineWeeks, call: call_ }); continue; }
     if (expected === undefined || expected === null) { numbers.mismatched++; add("number", "fail", `${where}: the engine has no such value (claimed ${n.value}).`, { claimed: n.value, expected: null, call: call_ }); continue; }
     const ok = same(n.value, expected, tol);
     ok ? numbers.matched++ : numbers.mismatched++;
@@ -225,6 +227,20 @@ export async function verifyHandoffs({ riskBrief, memo, engine, index, retrieved
     if (engineWeeks) bind(it, { ...base, metric: `${n.metric}.weeks`, kind: "num", value: engineWeeks, unit: "weeks", fam: [], period: null });
     if (exc) {
       for (const tk of numberTokens(exc.detail)) bind(it, { ...base, metric: `${n.id}.detail`, source: `engine:flag_exceptions ${n.id}.detail`, kind: tk.kind, value: tk.value, unit: tk.unit, fam: null, period: null });
+    }
+  }
+
+  for (const d of decisions) {
+    const exceptionClaims = (d.numbers || []).filter((n) => ["exception_type", "exception_value_usd"].includes(n.metric));
+    if (exceptionClaims.some((n) => !n.id)) {
+      add("decision_exception", "fail", `Decision ${d.part_number}: every exception claim must include the source exception id.`, { part_number: d.part_number });
+    }
+    const ids = new Set(exceptionClaims.map((n) => n.id).filter(Boolean));
+    for (const id of ids) {
+      const pair = new Set(exceptionClaims.filter((n) => n.id === id).map((n) => n.metric));
+      if (!(pair.has("exception_type") && pair.has("exception_value_usd"))) {
+        add("decision_exception", "fail", `Decision ${d.part_number}: exception id ${id} must include both exception_type and exception_value_usd claims.`, { part_number: d.part_number, id });
+      }
     }
   }
 

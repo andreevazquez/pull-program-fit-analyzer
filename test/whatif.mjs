@@ -3,8 +3,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { analyze, clonePolicy } from "../js/segment.js?v=80";
-import { delayCandidates, delayScenario, IMPACTS, WHATIF_COLUMNS, whatifRow } from "../js/whatif.js?v=80";
+import { analyze, clonePolicy } from "../js/segment.js?v=82";
+import { delayCandidates, delayScenario, IMPACTS, WHATIF_COLUMNS, whatifRow } from "../js/whatif.js?v=82";
 import { parseCSV } from "./csv.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");

@@ -1,20 +1,20 @@
-import { analyze, DEFAULT_POLICY, clonePolicy, PROGRAMS, RESULT_COLUMNS, resultRow } from "./segment.js?v=80";
-import { renderStory, destroyStory, fmtMetric } from "./story.js?v=80";
-import { insights, scenarioMetrics, SCENARIO_ROWS } from "./insights.js?v=80";
-import { exportDeck, canvasPng } from "./deck.js?v=80";
-import { esc, fmtN, fmtUSD, fmtM, fmtPct, fmtCost, fmtCompact, fmtDate } from "./format.js?v=80";
-import { sellIn } from "./sales.js?v=80";
-import { freshness, ANALYSIS_DATE, CLAIM_COLUMNS, claimRow } from "./freshness.js?v=80";
-import { pipeline, scorecard, opportunities, valuePipeline, executive, cashBridge, ESCALATION_COLUMNS, escalationRow } from "./v2.js?v=80";
-import { readiness } from "./readiness.js?v=80";
-import { normalizeHeader, canonicalRows } from "./headers.js?v=80";
-import { proposalCandidates, proposal, PROPOSAL_COLUMNS, proposalRow } from "./proposal.js?v=80";
-import { delayCandidates, delayScenario, WHATIF_COLUMNS, whatifRow } from "./whatif.js?v=80";
-import { renderExecTop, plannerActions, renderPlanner, renderPipelineTab, renderWhatIf, renderProposal, proposalText, renderReadiness, renderScorecard, renderOppsTab, drawerCoverage, renderExceptionsTab, drawerExceptions, claimTextFor } from "./layers.js?v=80";
-import { exceptions, STATUSES as XSTATUSES, SEVERITIES, CATEGORIES, resolutionCodes, EXCEPTION_COLUMNS, exceptionRow } from "./exceptions.js?v=80";
-import { renderSales, destroySales } from "./sales-view.js?v=80";
-import { t, tv, tx, getLang, setLang, onLang, applyStatic } from "./i18n.js?v=80";
-import { pc, badge, blockedBadge, paged, rowLimits, PAGE } from "./ui.js?v=80";
+import { analyze, DEFAULT_POLICY, clonePolicy, PROGRAMS, RESULT_COLUMNS, resultRow } from "./segment.js?v=82";
+import { renderStory, destroyStory, fmtMetric } from "./story.js?v=82";
+import { insights, scenarioMetrics, SCENARIO_ROWS } from "./insights.js?v=82";
+import { exportDeck, canvasPng } from "./deck.js?v=82";
+import { esc, fmtN, fmtUSD, fmtM, fmtPct, fmtCost, fmtCompact, fmtDate } from "./format.js?v=82";
+import { sellIn } from "./sales.js?v=82";
+import { freshness, ANALYSIS_DATE, CLAIM_COLUMNS, claimRow } from "./freshness.js?v=82";
+import { pipeline, scorecard, opportunities, valuePipeline, executive, cashBridge, ESCALATION_COLUMNS, escalationRow } from "./v2.js?v=82";
+import { readiness } from "./readiness.js?v=82";
+import { normalizeHeader, canonicalRows } from "./headers.js?v=82";
+import { proposalCandidates, proposal, PROPOSAL_COLUMNS, proposalRow } from "./proposal.js?v=82";
+import { delayCandidates, delayScenario, WHATIF_COLUMNS, whatifRow } from "./whatif.js?v=82";
+import { renderExecTop, plannerActions, renderPlanner, renderPipelineTab, renderWhatIf, renderProposal, proposalText, renderReadiness, renderScorecard, renderOppsTab, drawerCoverage, renderExceptionsTab, drawerExceptions, claimTextFor } from "./layers.js?v=82";
+import { exceptions, STATUSES as XSTATUSES, SEVERITIES, CATEGORIES, resolutionCodes, EXCEPTION_COLUMNS, exceptionRow } from "./exceptions.js?v=82";
+import { renderSales, destroySales } from "./sales-view.js?v=82";
+import { t, tv, tx, getLang, setLang, onLang, applyStatic } from "./i18n.js?v=82";
+import { pc, badge, blockedBadge, paged, rowLimits, PAGE } from "./ui.js?v=82";
 
 /* ---------------- state ---------------- */
 const VIEW_HASH = { "#story": "story", "#exec": "story", "#sales": "sales", "#planner": "planner", "#crew": "crew" };
