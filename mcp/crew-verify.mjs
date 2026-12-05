@@ -322,7 +322,13 @@ export async function verifyHandoffs({ riskBrief, memo, engine, index, retrieved
     const urgent = ["Critical", "High"].includes(severity);
     // Preserve the existing P1 link requirement for declared urgent findings, and validate
     // any supplied exception claims even when discovery alone would establish urgency.
-    const needsLink = claims.length > 0 || ["Critical", "High"].includes(f.severity);
+    // A supplier-delay finding backed only by a supplier_delay_whatif is a scenario,
+    // not a claim about one engine exception. It must still verify its what-if
+    // numbers and carry a compatible mitigation, but it cannot provide a same-part
+    // exception tuple because it has no part entity. Part-scoped or explicitly
+    // exception-linked urgent findings still require the exact same-id pair.
+    const whatifOnly = !f.part_number && whatifs.length > 0 && claims.length === 0;
+    const needsLink = !whatifOnly && (claims.length > 0 || ["Critical", "High"].includes(f.severity));
     const engineCategory = engineType && categoryOf(engineType);
     const validLink = linked && (!(urgent || ["Critical", "High"].includes(f.severity))
       || (categoryOf(exception?.type) && ["Critical", "High", "Medium", "Low"].includes(exception.severity)));

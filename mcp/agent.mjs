@@ -15,7 +15,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { setLang, tv, tx } from "../js/i18n.js?v=84"; // the web app's own EN/ES dictionaries
+import { setLang, tv, tx } from "../js/i18n.js?v=85"; // the web app's own EN/ES dictionaries
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_MODEL = "claude-haiku-5-5";
