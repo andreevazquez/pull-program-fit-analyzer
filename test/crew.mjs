@@ -190,7 +190,7 @@ const r5 = await run(ignoreConflict);
 check("conflicting policy evidence that neither role acknowledged fails the audit", r5.audit.final.verdict === "fail" && r5.audit.report.checks.some((c) => c.id === "conflict_acknowledged" && c.status === "fail"));
 const conflictRes = JSON.stringify(ignoreConflict.seen.find((s) => s.role === "supply_risk" && s.n === 2).req.messages.at(-1));
 check("the model is shown the conflict with both values and their status", conflictRes.includes("vmi_min_lead_time_weeks_AY") && conflictRes.includes("draft") && conflictRes.includes("approved"));
-check("planning prompt preserves exception ids across the risk-to-decision handoff", /copy the entire claim exactly/.test(SYSTEM_PROMPTS.planning) && /Never rename it to a shorthand/.test(SYSTEM_PROMPTS.planning));
+check("planning prompt preserves exception ids across the risk-to-decision handoff", /copy the entire exact tuple unchanged/.test(SYSTEM_PROMPTS.planning) && /Never rename, construct or abbreviate an id/.test(SYSTEM_PROMPTS.planning));
 check("acknowledged conflicts pass (happy path)", r1.audit.report.checks.some((c) => c.id === "conflict_acknowledged" && c.status === "pass"));
 
 console.log("Submission, refusal, errors, budgets:");
