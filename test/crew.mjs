@@ -40,7 +40,7 @@ const brief = (over = {}) => ({
       { metric: "exception_value_usd", part_number: "FX-POW-1784", id: "shortage:FX-POW-1784", value: 1130368 }], evidence: [{ fragment: playbook.fragment }], evidence_status: "cited" }], ...over,
 });
 const memo = (over = {}) => ({
-  headline: "Move FX-POW-1784 to VMI after confirming the agreement.", conflicts_acknowledged: [{ key: AY, note: `Used the approved {{doc:${policy.fragment}|${AY}}}-week threshold.` }],
+  headline: "Reviewed Distribuidor Norte scope only; coverage limited to listed parts: move FX-POW-1784 to VMI after confirming the agreement.", conflicts_acknowledged: [{ key: AY, note: `Used the approved {{doc:${policy.fragment}|${AY}}}-week threshold.` }],
   open_questions: [], mitigations: [{ finding_id: "F1", action: "expedite", part_number: "FX-POW-1784", owner: "Planner", note: "Expedite and confirm a recovery date with the supplier." }],
   decisions: [{ part_number: "FX-POW-1784", action: "move_program", from_program: "MRP", to_program: "VMI", rationale: "AX part with a {{decision:FX-POW-1784#2}} week lead time and an agreement in force.",
     numbers: [{ metric: "dos_target", part_number: "FX-POW-1784", value: POW.dos_target }, { metric: "excess_usd", part_number: "FX-POW-1784", value: POW.excess_usd }, { metric: "lead_time_weeks", part_number: "FX-POW-1784", value: POW.lead_time_weeks }],
@@ -81,7 +81,7 @@ check("three model roles run in order: supply_risk, planning, audit", JSON.strin
 const planReq = JSON.stringify(m1.seen.find((s) => s.role === "planning").req.messages[0].content);
 check("planning receives the risk brief it was handed, in a labelled handoff block", planReq.includes("<handoff from=\\\"supply_risk\\\"") && planReq.includes("FX-POW-1784 is short inside its lead time."));
 const auditReq = JSON.stringify(m1.seen.find((s) => s.role === "audit").req.messages[0].content);
-check("audit receives both handoffs and the deterministic report", auditReq.includes("is short inside its lead time") && auditReq.includes("Move FX-POW-1784 to VMI") && auditReq.includes("deterministic_report"));
+check("audit receives both handoffs and the deterministic report", auditReq.includes("is short inside its lead time") && auditReq.includes("Reviewed Distribuidor Norte scope only") && auditReq.includes("deterministic_report"));
 check("a role does not see another role's conversation, only the handoff", !planReq.includes("flag_exceptions") && !planReq.includes("tool_result"));
 const handoffs = r1.trace.entries.filter((e) => e.type === "handoff");
 check("the trace records each handoff with a hash of the exact payload", handoffs.length === 3 && handoffs[0].payload_sha256 === sha(r1.handoffs.riskBrief) && handoffs[1].payload_sha256 === sha(r1.handoffs.memo));

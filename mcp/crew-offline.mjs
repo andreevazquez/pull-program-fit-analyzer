@@ -4,7 +4,7 @@
 // evidence means hold, not move; every risk finding gets its own mitigation (a program move is not one); an explicit part
 // list is decided in full; no figure is typed into text: each one is a {{...}} reference to a structured claim, a cited
 // document claim or the engine's own text, which the audit resolves and the report prints with its source.
-import { tv } from "../js/i18n.js?v=86";
+import { tv } from "../js/i18n.js?v=108";
 import { REPORT_TEXT } from "./crew-text.mjs";
 import { supplierSlug, categoryOf } from "./crew-verify.mjs";
 
@@ -125,7 +125,7 @@ export async function offlinePlanning(ctx, task, brief, lang) {
   const questions = notFound.length ? [t.off_q_missing(notFound.join(", ")).slice(0, 290)] : [];
   const count = (a) => decisions.filter((d) => d.action === a).length;
   return {
-    headline: t.off_head("{{memo#0}}", "{{memo#1}}", "{{memo#2}}"),
+    headline: t.off_head("{{memo#0}}", "{{memo#1}}", "{{memo#2}}", task.parts?.length ? (lang === "es" ? "partes solicitadas" : "requested parts") : task.supplier ? shortName(task.supplier) : (lang === "es" ? "alcance de cartera" : "portfolio scope"), Boolean((task.parts?.length && !notFound.length && decisions.length >= parts.length) || (!task.parts?.length && parts.length < 3))),
     numbers: [{ metric: "memo_count", id: "move_program", value: count("move_program") }, { metric: "memo_count", id: "hold", value: count("hold") }, { metric: "memo_count", id: "mitigations", value: mitigations.length }],
     decisions, mitigations: mitigations.slice(0, 12), conflicts_acknowledged: ackConflicts(conflicts, t), open_questions: questions,
   };

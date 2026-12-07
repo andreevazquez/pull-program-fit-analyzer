@@ -356,7 +356,7 @@ export async function verifyHandoffs({ riskBrief, memo, engine, index, retrieved
   let coverage = null;
   if (requested.length) {
     const exist = requested.filter((p) => known.has(p)), missing = requested.filter((p) => !known.has(p)), omitted = exist.filter((p) => !decided.has(p));
-    coverage = { scope: "parts", in_scope: exist.length, decided: exist.length - omitted.length, omitted, omitted_total: omitted.length, not_in_data: missing, complete: omitted.length === 0 };
+    coverage = { scope: "parts", in_scope: exist.length, decided: exist.length - omitted.length, omitted, omitted_total: omitted.length, not_in_data: missing, complete: omitted.length === 0 && missing.length === 0 };
     add("scope_coverage", omitted.length ? "fail" : "pass", omitted.length ? `Only ${coverage.decided} of ${exist.length} requested parts were decided; omitted: ${omitted.join(", ")}.` : `All ${exist.length} requested parts that exist in the data were decided.`);
     if (missing.length) add("scope_coverage", "warn", `Requested parts not in the data: ${missing.join(", ")}.`);
   } else if (task) {
@@ -368,6 +368,49 @@ export async function verifyHandoffs({ riskBrief, memo, engine, index, retrieved
     coverage = { scope: task.supplier ? "supplier" : "portfolio", in_scope: r.matched, decided: inScopeDecided, omitted: omittedList.slice(0, 50), omitted_total: omittedTotal, not_in_data: [], complete: omittedTotal === 0 };
     add("scope_coverage", coverage.complete ? "pass" : "warn", coverage.complete ? `All ${r.matched} program-change parts in scope were decided.`
       : `Partial coverage: ${inScopeDecided} of ${r.matched} program-change parts in scope were decided; ${omittedTotal} were not reviewed.`);
+  }
+
+  // Coverage is a deterministic scope fact, so the memo cannot overstate it in
+  // the headline. This protects both supplier and portfolio/--all runs.
+  if (coverage) {
+    const headline = String(memo.headline || "");
+    const completeTerms = /supplier[- ]wide|portfolio[- ]wide|full coverage|complete coverage|all parts|every part|entire supplier|entire portfolio|cobertura completa|cobertura total|todos los componentes|todas las partes|toda la cartera|todo el proveedor/i;
+    const negatedComplete = /(?:not|no|without|outside|remaining|partial|no se revis(?:ó|aron)|fuera de|restantes)\s+(?:all parts|every part|entire supplier|entire portfolio|todos los componentes|todas las partes|toda la cartera|todo el proveedor)|(?:all parts|every part|entire supplier|entire portfolio|todos los componentes|todas las partes|toda la cartera|todo el proveedor)\s+(?:were|was|fueron|fue)\s+not/i.test(headline);
+    const overstates = completeTerms.test(headline) && !negatedComplete;
+    const scopeName = coverage.scope === "supplier" ? (shortSupplier(task?.supplier) || "supplier")
+      : coverage.scope === "parts" ? "requested parts" : "portfolio scope";
+    const namesScope = (new RegExp(`(?:${scopeName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}|portfolio scope|parts? outside|partes fuera|alcance)`, "i")).test(headline);
+    const discloses = namesScope && (coverage.complete
+      ? /complete|full|in full|complet[oa]|total|todo el alcance|toda la cartera/i.test(headline)
+      : /partial|only|not reviewed|omitted|remaining|limited|revisad[oa]?\s+only|omitid|fuera|listad[oa]s?/i.test(headline));
+    add("headline_scope", discloses && !overstates ? "pass" : "fail",
+      discloses && !overstates ? "Planning headline discloses the computed partial scope."
+        : "Planning headline must identify the reviewed-only partial scope and must not imply supplier-wide or complete coverage.");
+  }
+
+  // exception_value_usd is a typed engine exposure, not a cash commitment.
+  const exceptionClaims = items.flatMap((item) => item.numbers || []).filter((n) => n.part_number);
+  const exceptionParts = new Set(exceptionClaims.filter((n) => n.metric === "exception_value_usd").map((n) => n.part_number));
+
+  const cashLabel = /cash\s+to\s+commit|efectivo\s+a\s+comprometer|dinero\s+a\s+comprometer/i;
+  const exceptionFields = [
+    { text: riskBrief.scope, refs: [] },
+    ...(riskBrief.evidence_gaps || []).map((text) => ({ text, refs: [] })),
+    ...findings.flatMap((f) => [{ text: f.summary, refs: (f.numbers || []).map((n, i) => n.metric === "exception_value_usd" ? `{{finding:${f.id}#${i}}}` : null) }, ...(f.evidence_gaps || []).map((text) => ({ text, refs: [] }))]),
+    { text: memo.headline, refs: [] },
+    ...decisions.map((d) => ({ text: d.rationale, refs: (d.numbers || []).map((n, i) => n.metric === "exception_value_usd" ? `{{decision:${d.part_number}#${i}}}` : null) })),
+    ...mitigations.map((m) => ({ text: m.note, refs: [] })),
+    ...(memo.open_questions || []).map((text) => ({ text, refs: [] })),
+    ...(memo.conflicts_acknowledged || []).map((a) => ({ text: a.note, refs: [] })),
+    ...(riskBrief.conflicts_acknowledged || []).map((a) => ({ text: a.note, refs: [] })),
+  ];
+  const badCashLabel = exceptionFields.some(({ text, refs }) => {
+    const value = String(text || "");
+    return cashLabel.test(value) && ([...exceptionParts].some((part) => value.includes(part))
+      || /exception_value_usd/i.test(value) || refs.filter(Boolean).some((ref) => value.includes(ref)));
+  });
+  if (exceptionParts.size > 0 && badCashLabel) {
+    add("exception_wording", "fail", "exception_value_usd must be described as one-time exposure, not cash to commit.");
   }
 
   // 7. Lexical candidates are diagnostic only. They cannot certify a prose assertion.
@@ -476,6 +519,10 @@ export async function verifyHandoffs({ riskBrief, memo, engine, index, retrieved
     }
   };
   const checkText = (path, where, rawText, cands) => {
+    const raw = String(rawText ?? "");
+    if (/\[(?:UNVERIFIED|NO\s+EVIDENCE|GAP)\s*:\s*\d+\]/i.test(raw)) {
+      add("forbidden_gap_marker", "fail", `${where}: numbered gap markers are not allowed in prose.`);
+    }
     checkRefs(path, where, rawText);
     // the references themselves are not prose figures: blank them out (same length, so positions hold) before looking for typed numbers
     const text = String(rawText ?? "").replace(/\{\{[^{}]*\}\}/g, (x) => " ".repeat(x.length));
@@ -550,6 +597,8 @@ export async function verifyHandoffs({ riskBrief, memo, engine, index, retrieved
   const report = { verdict: verdictOf(checks), numbers, checks, prose, refs, mitigations: mitigationRows, coverage };
   // kept off the serialised report: lets the audit model's own prose be checked against the same verified claims after it runs
   Object.defineProperty(report, "_checkText", { enumerable: false, value: (path, where, text) => checkText(path, where, text, allBindings) });
+  Object.defineProperty(report, "_exceptionParts", { enumerable: false, value: exceptionParts });
+  Object.defineProperty(report, "_exceptionRefs", { enumerable: false, value: exceptionFields.flatMap((f) => f.refs).filter(Boolean) });
   return report;
 }
 
@@ -566,6 +615,12 @@ export function finalizeAfterReview(report, { blocked = [], review = null } = {}
       report._checkText(`review:concern_ref:${i}`, `audit model concern ${i + 1} reference`, c.ref);
       report._checkText(`review:concern:${i}`, `audit model concern ${i + 1}`, c.text);
     });
+    const auditText = [review.commentary, ...(review.concerns || []).flatMap((c) => [c.text, c.ref])].filter(Boolean).map(String);
+    const cashAuditBound = auditText.some((text) => /cash\s+to\s+commit|efectivo\s+a\s+comprometer|dinero\s+a\s+comprometer/i.test(text)
+      && ([...(report._exceptionParts || [])].some((part) => text.includes(part)) || /exception_value_usd/i.test(text) || (report._exceptionRefs || []).some((ref) => text.includes(ref))));
+    if (report._exceptionParts?.size && cashAuditBound) {
+      report.checks.push({ id: "exception_wording", status: "fail", detail: "Audit review must describe exception_value_usd as one-time exposure, not cash to commit." });
+    }
   }
   report.verdict = verdictOf(report.checks);
   return report;
