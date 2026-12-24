@@ -20,7 +20,7 @@ import { loadCorpus, search, wrapUntrusted, injectionSignals, DOC_LIMITS } from 
 import { RiskBrief, DecisionMemo, AuditReview, parseHandoff, jsonSchemaOf } from "./crew-schema.mjs";
 import { verifyHandoffs, combineVerdict, finalizeAfterReview, auditErrorReport } from "./crew-verify.mjs";
 import { offlineRisk, offlinePlanning } from "./crew-offline.mjs";
-import { setLang, tv, tx } from "../js/i18n.js?v=117";
+import { setLang, tv, tx } from "../js/i18n.js?v=118";
 import { REPORT_TEXT } from "./crew-text.mjs";
 import { liveClient, isLiveClient, resolveRuntime, resolveBudget, budgetExceeded, provenance, makeTranscript, validateTranscript, assertTranscriptCorpus, requestDigest, redact, containsSecretLike, sha256 as sha, RuntimeConfigError, DEFAULT_BUDGET, HARD_LIMITS } from "./crew-runtime.mjs";
 export { REPORT_TEXT, liveClient, isLiveClient, RuntimeConfigError };
@@ -94,6 +94,21 @@ const findScenarioEntityErrors = (role, value) => role === "supply_risk" ? (valu
     && exceptionClaims.some((value) => value.metric === "exception_value_usd" && value.id === type.id && value.part_number === f.part_number));
   return f.part_number && hasWhatIf && !exactTuple
     ? [`findings[${i}] is a part-scoped what-if scenario; omit part_number unless an exact exception tuple is claimed.`] : [];
+}) : [];
+const findUnsupportedRiskClaims = (role, value) => role === "supply_risk" ? (value.findings || []).flatMap((f, i) => {
+  const numbers = f.numbers || [];
+  const text = [f.summary, ...(f.evidence || []).map((e) => e.quote)].filter(Boolean).join(" ").toLowerCase();
+  const types = numbers.filter((n) => n.metric === "exception_type").map((n) => String(n.value || "").toLowerCase()).join(" ");
+  const errors = [];
+  if (numbers.some((n) => n.metric === "weeks_to_impact")) errors.push(`findings[${i}] includes weeks_to_impact, which the engine does not expose as a verifiable metric.`);
+  if (/quality hold/.test(text) && !/quality hold/.test(types)) errors.push(`findings[${i}] claims a quality hold without a matching engine exception type.`);
+  if (/allocation (?:cut|is open|open on)/.test(text) && !/allocation/.test(types)) errors.push(`findings[${i}] claims an allocation exception without a matching engine exception type.`);
+  if (/(?:past sla|escalated)/.test(text)) errors.push(`findings[${i}] claims SLA escalation without a verifiable engine claim.`);
+  return errors;
+}) : [];
+const findNumberedEvidenceGaps = (role, value) => role === "supply_risk" ? (value.evidence_gaps || []).flatMap((gap, i) => {
+  const freeNumber = /(?<![A-Za-z-])\d+(?:\.\d+)?(?![A-Za-z-])/.test(String(gap));
+  return freeNumber ? [`evidence_gaps[${i}] contains an unbound number; state the limitation without a numeric count or delay.`] : [];
 }) : [];
 
 async function validateExceptionClaimIds(role, value, ctx) {
@@ -242,7 +257,9 @@ async function runModelRole(ctx, { client, model, role, userText, mcpTools }) {
         if (p.ok) {
           const markerError = findForbiddenGapMarker(p.value);
           const scenarioErrors = findScenarioEntityErrors(role, p.value);
-          const idErrors = markerError ? [markerError] : scenarioErrors.length ? scenarioErrors : ctx.mode === "live" && role === "supply_risk"
+          const unsupportedErrors = findUnsupportedRiskClaims(role, p.value);
+          const gapErrors = findNumberedEvidenceGaps(role, p.value);
+          const idErrors = markerError ? [markerError] : scenarioErrors.length ? scenarioErrors : unsupportedErrors.length ? unsupportedErrors : gapErrors.length ? gapErrors : ctx.mode === "live" && role === "supply_risk"
             ? await validateExceptionClaimIds(role, p.value, ctx) : [];
           if (!idErrors.length) { submitted = p.value; out.content = "Accepted."; }
           else { ctx.trace.add({ type: "submission_rejected", role, source: "local", errors: idErrors }); out.is_error = true; out.content = `Invalid submission, fix and call ${sub.name} again: ${idErrors.join("; ")}`; }
