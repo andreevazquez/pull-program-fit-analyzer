@@ -20,7 +20,7 @@ import { loadCorpus, search, wrapUntrusted, injectionSignals, DOC_LIMITS } from 
 import { RiskBrief, DecisionMemo, AuditReview, parseHandoff, jsonSchemaOf } from "./crew-schema.mjs";
 import { verifyHandoffs, combineVerdict, finalizeAfterReview, auditErrorReport } from "./crew-verify.mjs";
 import { offlineRisk, offlinePlanning } from "./crew-offline.mjs";
-import { setLang, tv, tx } from "../js/i18n.js?v=108";
+import { setLang, tv, tx } from "../js/i18n.js?v=117";
 import { REPORT_TEXT } from "./crew-text.mjs";
 import { liveClient, isLiveClient, resolveRuntime, resolveBudget, budgetExceeded, provenance, makeTranscript, validateTranscript, assertTranscriptCorpus, requestDigest, redact, containsSecretLike, sha256 as sha, RuntimeConfigError, DEFAULT_BUDGET, HARD_LIMITS } from "./crew-runtime.mjs";
 export { REPORT_TEXT, liveClient, isLiveClient, RuntimeConfigError };
@@ -79,6 +79,22 @@ const SUBMIT = {
   planning: { name: "submit_decision_memo", schema: DecisionMemo, description: "Submit the decision memo for the Audit role. Call once, when done." },
   audit: { name: "submit_audit_review", schema: AuditReview, description: "Submit your review: approve, revise or reject, with concerns." },
 };
+const FORBIDDEN_NUMBERED_GAP = /\[(?:UNVERIFIED|NO\s+EVIDENCE|GAP)\s*:\s*\d+\]/i;
+const findForbiddenGapMarker = (value, path = "submission") => {
+  if (typeof value === "string") return FORBIDDEN_NUMBERED_GAP.test(value) ? `${path} contains a numbered gap marker; describe the gap without digits.` : null;
+  if (Array.isArray(value)) { for (let i = 0; i < value.length; i += 1) { const error = findForbiddenGapMarker(value[i], `${path}[${i}]`); if (error) return error; } }
+  else if (value && typeof value === "object") { for (const [key, child] of Object.entries(value)) { const error = findForbiddenGapMarker(child, `${path}.${key}`); if (error) return error; } }
+  return null;
+};
+const findScenarioEntityErrors = (role, value) => role === "supply_risk" ? (value.findings || []).flatMap((f, i) => {
+  const numbers = f.numbers || [], hasWhatIf = numbers.some((n) => n.metric?.startsWith("whatif_"));
+  const exceptionClaims = numbers.filter((n) => ["exception_type", "exception_value_usd"].includes(n.metric));
+  const exactTuple = exceptionClaims.some((type) => type.metric === "exception_type"
+    && type.id && type.part_number === f.part_number
+    && exceptionClaims.some((value) => value.metric === "exception_value_usd" && value.id === type.id && value.part_number === f.part_number));
+  return f.part_number && hasWhatIf && !exactTuple
+    ? [`findings[${i}] is a part-scoped what-if scenario; omit part_number unless an exact exception tuple is claimed.`] : [];
+}) : [];
 
 async function validateExceptionClaimIds(role, value, ctx) {
   const rows = role === "supply_risk"
@@ -224,7 +240,9 @@ async function runModelRole(ctx, { client, model, role, userText, mcpTools }) {
       if (u.name === sub.name) {
         const p = parseHandoff(sub.schema, u.input);
         if (p.ok) {
-          const idErrors = ctx.mode === "live" && role === "supply_risk"
+          const markerError = findForbiddenGapMarker(p.value);
+          const scenarioErrors = findScenarioEntityErrors(role, p.value);
+          const idErrors = markerError ? [markerError] : scenarioErrors.length ? scenarioErrors : ctx.mode === "live" && role === "supply_risk"
             ? await validateExceptionClaimIds(role, p.value, ctx) : [];
           if (!idErrors.length) { submitted = p.value; out.content = "Accepted."; }
           else { ctx.trace.add({ type: "submission_rejected", role, source: "local", errors: idErrors }); out.is_error = true; out.content = `Invalid submission, fix and call ${sub.name} again: ${idErrors.join("; ")}`; }
