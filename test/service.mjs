@@ -3,10 +3,10 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { analyze, clonePolicy } from "../js/segment.js?v=29";
-import { freshness } from "../js/freshness.js?v=29";
-import { scorecard, dio } from "../js/v2.js?v=29";
-import { serviceFrontier, cashCycle, inventoryAt, normInv, normCdf, SERVICE_LEVELS } from "../js/service.js?v=29";
+import { analyze, clonePolicy } from "../js/segment.js?v=119";
+import { freshness } from "../js/freshness.js?v=119";
+import { scorecard, dio } from "../js/v2.js?v=119";
+import { serviceFrontier, cashCycle, inventoryAt, normInv, normCdf, SERVICE_LEVELS } from "../js/service.js?v=119";
 import { parseCSV } from "./csv.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");

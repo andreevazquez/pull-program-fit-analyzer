@@ -204,7 +204,7 @@ For the reviewer to check results in the web app, the skill or the agent.
 
 ## 9. Quality and tests
 
-20 suites; GitHub Actions runs them on every push (`.github/workflows/test.yml`). Local v27 release ran all of them successfully on 2026-11-27; remote CI/deployment verification remains pending an authorized push:
+24 suites; GitHub Actions runs them on every push (`.github/workflows/test.yml`). Local v27 release ran all of them successfully on 2026-11-27; remote CI/deployment verification remains pending an authorized push:
 
 | Test | Covers |
 |---|---|
@@ -293,7 +293,7 @@ mcp/                      MCP server, planning agent, three-role crew, fictional
 claude-skill/             Claude skill (scripts/engine/ is generated)
 downloads/                the skill packaged as a zip
 docs/                     methodology, agent architecture, V2/V3 specs, glossary
-test/                     20 test suites
+test/                     24 test suites
 scripts/                  release (tests + version bump) and skill build
 .github/workflows/        CI
 CLAUDE.md                 project contract for AI-assisted development

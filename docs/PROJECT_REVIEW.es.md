@@ -204,7 +204,7 @@ Sirven para que el revisor compruebe resultados en la web, la skill o el agente.
 
 ## 9. Calidad y pruebas
 
-20 suites; GitHub Actions las corre en cada push (`.github/workflows/test.yml`). El release local v27 las ejecutó todas correctamente el 2026-11-27; la verificación remota de CI/deploy queda pendiente hasta el push autorizado:
+24 suites; GitHub Actions las corre en cada push (`.github/workflows/test.yml`). El release local v27 las ejecutó todas correctamente el 2026-11-27; la verificación remota de CI/deploy queda pendiente hasta el push autorizado:
 
 | Prueba | Cubre |
 |---|---|
@@ -293,7 +293,7 @@ mcp/                      servidor MCP, agente de planeación, equipo de tres ro
 claude-skill/             skill de Claude (scripts/engine/ es generado)
 downloads/                skill empaquetada en zip
 docs/                     metodología, arquitectura del agente, specs V2/V3, glosario
-test/                     20 suites de pruebas
+test/                     24 suites de pruebas
 scripts/                  release (pruebas + versión) y build de la skill
 .github/workflows/        CI
 CLAUDE.md                 contrato del proyecto para desarrollo asistido

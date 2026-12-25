@@ -1,7 +1,7 @@
 // Presentation for js/service.js: the service-step table (Story card) and the cash conversion cycle card (Executive).
 // Render functions return HTML strings. No computation beyond presentation.
-import { esc, fmtN, fmtM, fmtPct } from "./format.js?v=29";
-import { t } from "./i18n.js?v=29";
+import { esc, fmtN, fmtM, fmtPct } from "./format.js?v=119";
+import { t } from "./i18n.js?v=119";
 
 const lvl = (x) => fmtPct(x, x * 1000 % 10 ? 1 : 0); // 97.5%, 99.5%, 95%
 const th = (k, n, vars) => `<th${n ? ' class="n"' : ""}>${t(k, vars)}</th>`;
