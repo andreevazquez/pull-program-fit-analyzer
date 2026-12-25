@@ -2,11 +2,12 @@
 // Port of reference/segment.py. If this file and the Python disagree, the Python wins.
 // Pure functions, no DOM and no dependencies, so the same module runs in the browser and in Node tests.
 
-import { INSIGHT_DEFAULTS } from "./insights.js?v=118";
-import { SALES_DEFAULTS } from "./sales.js?v=118";
-import { FRESHNESS_DEFAULTS } from "./freshness.js?v=118";
-import { V2_DEFAULTS } from "./v2.js?v=118";
-import { EXC_DEFAULTS } from "./exceptions.js?v=118";
+import { INSIGHT_DEFAULTS } from "./insights.js?v=29";
+import { SALES_DEFAULTS } from "./sales.js?v=29";
+import { FRESHNESS_DEFAULTS } from "./freshness.js?v=29";
+import { V2_DEFAULTS } from "./v2.js?v=29";
+import { EXC_DEFAULTS } from "./exceptions.js?v=29";
+import { SERVICE_DEFAULTS } from "./service.js?v=29";
 
 export const PROGRAMS = ["VMI", "CRP", "Kanban", "MRP"];
 
@@ -27,6 +28,7 @@ export const DEFAULT_POLICY = Object.freeze({
   ...FRESHNESS_DEFAULTS,
   ...V2_DEFAULTS,
   ...EXC_DEFAULTS,
+  ...SERVICE_DEFAULTS,
 });
 
 export const clonePolicy = (p = DEFAULT_POLICY) => JSON.parse(JSON.stringify(p));

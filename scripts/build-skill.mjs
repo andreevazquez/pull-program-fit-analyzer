@@ -11,7 +11,7 @@ import { dirname, join, relative } from "node:path";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const skill = join(root, "claude-skill", "pull-program-fit");
-export const ENGINE = ["segment", "insights", "sales", "freshness", "v2", "exceptions", "whatif", "proposal", "readiness", "headers", "format"];
+export const ENGINE = ["segment", "insights", "sales", "freshness", "v2", "exceptions", "whatif", "proposal", "readiness", "headers", "format", "service"];
 const banner = (src) => `// Generated from ${src} by scripts/build-skill.mjs. Edit the source, not this copy.\n`;
 
 // [target path in the skill, generated content]

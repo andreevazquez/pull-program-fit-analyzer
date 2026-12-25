@@ -1,23 +1,24 @@
-import { analyze, DEFAULT_POLICY, clonePolicy, PROGRAMS, RESULT_COLUMNS, resultRow } from "./segment.js?v=118";
-import { renderStory, destroyStory, fmtMetric } from "./story.js?v=118";
-import { insights, scenarioMetrics, SCENARIO_ROWS } from "./insights.js?v=118";
-import { exportDeck, canvasPng } from "./deck.js?v=118";
-import { esc, fmtN, fmtUSD, fmtM, fmtPct, fmtCost, fmtCompact, fmtDate } from "./format.js?v=118";
-import { sellIn } from "./sales.js?v=118";
-import { freshness, ANALYSIS_DATE, CLAIM_COLUMNS, claimRow } from "./freshness.js?v=118";
-import { pipeline, scorecard, opportunities, valuePipeline, executive, cashBridge, ESCALATION_COLUMNS, escalationRow } from "./v2.js?v=118";
-import { readiness } from "./readiness.js?v=118";
-import { normalizeHeader, canonicalRows } from "./headers.js?v=118";
-import { proposalCandidates, proposal, PROPOSAL_COLUMNS, proposalRow } from "./proposal.js?v=118";
-import { delayCandidates, delayScenario, WHATIF_COLUMNS, whatifRow } from "./whatif.js?v=118";
-import { renderExecTop, plannerActions, renderPlanner, renderPipelineTab, renderWhatIf, renderProposal, proposalText, renderReadiness, renderScorecard, renderOppsTab, drawerCoverage, renderExceptionsTab, drawerExceptions, claimTextFor } from "./layers.js?v=118";
-import { exceptions, STATUSES as XSTATUSES, SEVERITIES, CATEGORIES, resolutionCodes, EXCEPTION_COLUMNS, exceptionRow } from "./exceptions.js?v=118";
-import { renderSales, destroySales } from "./sales-view.js?v=118";
-import { t, tv, tx, getLang, setLang, onLang, applyStatic } from "./i18n.js?v=118";
-import { pc, badge, blockedBadge, paged, rowLimits, PAGE } from "./ui.js?v=118";
+import { analyze, DEFAULT_POLICY, clonePolicy, PROGRAMS, RESULT_COLUMNS, resultRow } from "./segment.js?v=29";
+import { renderStory, destroyStory, fmtMetric } from "./story.js?v=29";
+import { insights, scenarioMetrics, SCENARIO_ROWS } from "./insights.js?v=29";
+import { exportDeck, canvasPng } from "./deck.js?v=29";
+import { esc, fmtN, fmtUSD, fmtM, fmtPct, fmtCost, fmtCompact, fmtDate } from "./format.js?v=29";
+import { sellIn } from "./sales.js?v=29";
+import { freshness, ANALYSIS_DATE, CLAIM_COLUMNS, claimRow } from "./freshness.js?v=29";
+import { pipeline, scorecard, opportunities, valuePipeline, executive, cashBridge, ESCALATION_COLUMNS, escalationRow } from "./v2.js?v=29";
+import { readiness } from "./readiness.js?v=29";
+import { normalizeHeader, canonicalRows } from "./headers.js?v=29";
+import { proposalCandidates, proposal, PROPOSAL_COLUMNS, proposalRow } from "./proposal.js?v=29";
+import { delayCandidates, delayScenario, WHATIF_COLUMNS, whatifRow } from "./whatif.js?v=29";
+import { serviceFrontier, cashCycle } from "./service.js?v=29";
+import { renderExecTop, plannerActions, renderPlanner, renderPipelineTab, renderWhatIf, renderProposal, proposalText, renderReadiness, renderScorecard, renderOppsTab, drawerCoverage, renderExceptionsTab, drawerExceptions, claimTextFor } from "./layers.js?v=29";
+import { exceptions, STATUSES as XSTATUSES, SEVERITIES, CATEGORIES, resolutionCodes, EXCEPTION_COLUMNS, exceptionRow } from "./exceptions.js?v=29";
+import { renderSales, destroySales } from "./sales-view.js?v=29";
+import { t, tv, tx, getLang, setLang, onLang, applyStatic } from "./i18n.js?v=29";
+import { pc, badge, blockedBadge, paged, rowLimits, PAGE } from "./ui.js?v=29";
 
 /* ---------------- state ---------------- */
-const VIEW_HASH = { "#story": "story", "#exec": "story", "#sales": "sales", "#planner": "planner", "#crew": "crew" };
+const VIEW_HASH = { "#story": "story", "#exec": "story", "#sales": "sales", "#planner": "planner" };
 const state = {
   rows: [],
   policy: clonePolicy(),
@@ -36,17 +37,6 @@ const state = {
   whatif: { supplier: "", part: "", weeks: 2 }, wiCands: [], wi: null,
   prSupplier: "", prStatus: new Map(),
 };
-const THEME_STORE = "ppfa.theme";
-function applyTheme(theme) {
-  let saved = "system";
-  try { saved = localStorage.getItem(THEME_STORE) || "system"; } catch { /* storage blocked */ }
-  theme = theme || saved;
-  const chosen = theme === "dark" ? "dark" : "system";
-  document.documentElement.classList.toggle("force-dark", chosen === "dark");
-  const b = $("#themeToggle");
-  if (b) { b.textContent = t(chosen === "dark" ? "ix.themeDark" : "ix.themeSystem"); b.setAttribute("aria-pressed", String(chosen === "dark")); }
-  try { localStorage.setItem(THEME_STORE, chosen); } catch { /* private mode */ }
-}
 function emptyXFilters() { return { search: "", status: "open", sev: "", cat: "", owner: "", supplier: "", all: false }; }
 const XLIB = { STATUSES: XSTATUSES, SEVERITIES, CATEGORIES, resolutionCodes };
 function emptyFilters() {
@@ -167,6 +157,8 @@ function recompute() {
     state.value = valuePipeline({ result: state.result, insights: state.insights, fresh: state.fresh, pipe: state.pipe, score: state.score, opps: state.opps, P, claimStatus: cs });
     state.bridge = cashBridge(state.result, state.insights, state.opps);
     state.exec = executive({ result: state.result, insights: state.insights, pipe: state.pipe, score: state.score });
+    state.svc = serviceFrontier(state.result, P);
+    state.ccc = cashCycle(state.result, state.score, P);
     state.exc = exceptions({ result: state.result, insights: state.insights, pipe: state.pipe, fresh: state.fresh, score: state.score, events: state.events, P, claimStatus: cs, statusOf: (id) => state.excStatus.get(id) });
     renderAll();
   });
@@ -244,8 +236,6 @@ function setView(view) {
   $("#story").hidden = view !== "story";
   $("#sales").hidden = view !== "sales";
   $("#planner").hidden = view !== "planner";
-  $("#crew").hidden = view !== "crew";
-  if (view === "crew") $("#crewFrame").src = `docs/control-room-v2.html?lang=${encodeURIComponent(getLang())}`;
   for (const el of document.querySelectorAll("[data-analysis]")) el.hidden = view !== "analysis";
   history.replaceState(null, "", view === "analysis" ? location.pathname + location.search : `${location.pathname}${location.search}#${view === "story" ? "exec" : view}`);
   if (view === "analysis" && state.result) renderManager();
@@ -636,7 +626,7 @@ function bindFreshness() {
 /* ---------------- layers (v2) ---------------- */
 function drawExecTop() {
   if (!state.result) return;
-  $("#execTop").innerHTML = renderExecTop({ E: state.exec, V: state.value, pipe: state.pipe, score: state.score, S: state.result.summary, P: state.policy, X: state.exc, B: state.bridge });
+  $("#execTop").innerHTML = renderExecTop({ E: state.exec, V: state.value, pipe: state.pipe, score: state.score, S: state.result.summary, P: state.policy, X: state.exc, B: state.bridge, K: state.ccc });
 }
 
 function drawPlanner() {
@@ -933,6 +923,7 @@ const POLICY_GROUPS = [
   { id: "director", fields: [
     { path: "carrying_rate", hint: 1, ...pctF }, { path: "eo_horizon_weeks", hint: 1, step: 1, min: 1, int: true }, { path: "eo_dos_days", hint: 1, step: 10, min: 0 },
     { path: "wave2_share", hint: 1, ...pctF }, { path: "wave_months", step: 1, min: 1, int: true },
+    { path: "dso_days", hint: 1, step: 5, min: 0 }, { path: "terms_target_days", hint: 1, step: 5, min: 0 },
   ] },
   { id: "fresh", fields: [{ path: "fresh_default_rule_months", hint: 1, step: 1, min: 1, int: true }, { path: "fresh_grace_months", hint: 1, step: 1, min: 0 }] },
   { id: "pipe", fields: [{ path: "fc_upside", step: 0.05, min: 0 }, { path: "fc_downside", step: 0.05, min: 0 }, { path: "fc_hist_weeks", hint: 1, step: 1, min: 1, max: 26, int: true }] },
@@ -1058,12 +1049,6 @@ function filterSupplier(sup) {
 }
 
 function bind() {
-  applyTheme();
-  $("#themeToggle")?.addEventListener("click", () => {
-    let current = "system";
-    try { current = localStorage.getItem(THEME_STORE) || "system"; } catch { /* storage blocked */ }
-    applyTheme(current === "system" ? "dark" : "system");
-  });
   $("#upload").addEventListener("change", (e) => readUpload(e.target, loadText));
   $("#export").addEventListener("click", exportCSV);
   const guide = $("#guide");
@@ -1144,9 +1129,7 @@ function renderLangToggle() {
 }
 onLang(() => {
   applyStatic();
-  applyTheme();
   renderLangToggle();
-  if (state.view === "crew") $("#crewFrame").src = `docs/control-room-v2.html?lang=${encodeURIComponent(getLang())}`;
   renderSource();
   const keep = { ...state.filters };
   buildPolicyForm();
@@ -1180,6 +1163,7 @@ function drawStory() {
     currentChanges: describeChanges(state.policy),
     openPart: (pn) => openDrawer(pn),
     filterSupplier,
+    svc: state.svc,
   });
 }
 

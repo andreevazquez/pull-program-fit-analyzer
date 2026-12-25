@@ -1,9 +1,10 @@
 // Story view: charts only, one takeaway per chart, for steering meetings.
 // Every headline is computed from the current result, so it follows the Policy panel.
-import { PROGRAMS } from "./segment.js?v=118";
-import { SCENARIO_ROWS } from "./insights.js?v=118";
-import { esc, fmtM, fmtPct, fmtN, plain } from "./format.js?v=118";
-import { t as tr, tx } from "./i18n.js?v=118";
+import { PROGRAMS } from "./segment.js?v=29";
+import { SCENARIO_ROWS } from "./insights.js?v=29";
+import { esc, fmtM, fmtPct, fmtN, plain } from "./format.js?v=29";
+import { t as tr, tx } from "./i18n.js?v=29";
+import { serviceTable } from "./service-view.js?v=29";
 
 const charts = new Map();
 
@@ -22,7 +23,7 @@ function theme() {
   const v = (n) => css.getPropertyValue(n).trim();
   return {
     ink: v("--ink"), ink2: v("--ink-2"), muted: v("--muted"), grid: v("--grid"), axis: v("--axis"),
-    surface: v("--surface"), good: v("--good"), crit: v("--crit"), warn: v("--warn-fill"), prog: (p) => v(PVAR[p] || "--mrp"),
+    surface: v("--surface"), accent: v("--accent"), good: v("--good"), crit: v("--crit"), warn: v("--warn-fill"), prog: (p) => v(PVAR[p] || "--mrp"),
   };
 }
 
@@ -133,13 +134,14 @@ export function renderStory(container, result, P, ins, ctx = {}) {
 
   let n = 0;
   const hero = (label, value, sub, cls = "") => `<div class="hero ${cls}"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
-  const card = (eyebrow, headline, sub, id, { wide = false, body = "" } = {}) => `
+  const card = (eyebrow, headline, sub, id, { wide = false, body = "", after = "" } = {}) => `
     <article class="card story-card ${wide ? "wide" : ""}" data-eyebrow="${esc(eyebrow)}" ${id ? `data-chart="${id}"` : ""}>
       <div class="story-card-head"><div class="eyebrow">${++n} · ${esc(eyebrow)}</div>
         ${id ? `<button type="button" class="btn btn-ghost png" data-png="${id}" title="${tr("st.pngTitle")}">PNG</button>` : ""}</div>
       <h2 class="headline">${headline}</h2>
       <p class="hint">${sub}</p>
       ${id ? `<div class="story-chart"><canvas id="${id}" role="img" aria-label="${esc(plain(headline))}"></canvas></div>` : body}
+      ${after}
     </article>`;
 
   const consignSub = P.consignment ? tr("st.consignOn", { v: fmtM(S.consignment) }) : tr("st.consignOff");
@@ -151,6 +153,13 @@ export function renderStory(container, result, P, ins, ctx = {}) {
       <tbody>${SCENARIO_ROWS.map((r) => `<tr><td>${tr(`scenRow.${r.key}`)}</td><td class="n"><b>${fmtMetric(ctx.current[r.key], r.fmt)}</b></td>${scen.map((x) => `<td class="n">${fmtMetric(x.metrics[r.key], r.fmt)}</td>`).join("")}</tr>`).join("")}
       <tr><td>${tr("scen.changes")}</td><td class="muted">${esc(ctx.currentChanges || dflt)}</td>${scen.map((x) => `<td class="muted">${esc(x.changes || dflt)}</td>`).join("")}</tr>
       </tbody></table></div>` : "";
+
+  // Service level vs inventory (js/service.js), passed in by app.js
+  const SF = ctx.svc;
+  const lvlFmt = (x) => pct(x, x * 1000 % 10 ? 1 : 0);
+  const svcAt = (l) => SF?.points.find((p) => Math.abs(p.level - l) < 1e-9);
+  const s95 = svcAt(0.95), s99 = svcAt(0.99);
+  const svcHead = SF?.n ? (s95 && s99 ? tr("svc.head", { a: fmtM(s99.inv - s95.inv), p: pct((s99.inv - s95.inv) / s95.inv) }) : tr("svc.headAlt", { v: fmtM(SF.span.extra) })) : "";
 
   const wave1 = W[0];
   const totalNet = W[2].cumulative;
@@ -210,6 +219,10 @@ export function renderStory(container, result, P, ins, ctx = {}) {
         tr("st.h9", { w1: fmtM(wave1.net), all: fmtM(totalNet), m: 3 * P.wave_months }),
         tr("st.s9", { when: esc(tx("vp.when.", wave1.when)), n: wave1.n, what: tr("wave.what.1").toLowerCase(), sup: wave2Names.length ? esc(wave2Names.join(", ")) : tr("st.noSupplier"), k: W[2].suppliers.length }),
         "stWaves", { wide: true })}
+      ${SF?.n ? card(tr("svc.eyebrow"),
+        svcHead,
+        tr("svc.hint", { a: lvlFmt(SF.policy.classes.A.level), za: fmtN(SF.policy.classes.A.z, 2), b: lvlFmt(SF.policy.classes.B.level), c: lvlFmt(SF.policy.classes.C.level), zc: fmtN(SF.policy.classes.C.z, 2), v: fmtM(SF.policy.inv) }),
+        "stService", { wide: true, after: serviceTable(SF) }) : ""}
       ${scen.length ? card(tr("st.e10"),
         tr("st.h10", { n: scen.length + 1 }),
         tr("st.s10"),
@@ -416,6 +429,31 @@ export function renderStory(container, result, P, ins, ctx = {}) {
       },
     }),
   });
+
+  if (SF?.n) {
+    const pts = SF.points, imp = SF.policy.implied;
+    let pi = 0;
+    for (let i = 0; i < pts.length - 1; i++) if (imp >= pts[i].level) pi = i + Math.min(1, (imp - pts[i].level) / (pts[i + 1].level - pts[i].level));
+    draw("stService", {
+      type: "scatter",
+      data: {
+        datasets: [
+          { label: tr("svc.inv"), data: pts.map((p, i) => ({ x: i, y: p.inv })), showLine: true, borderColor: t.accent, backgroundColor: t.accent, borderWidth: 2, pointRadius: 5, pointHoverRadius: 7 },
+          { label: tr("svc.policyMark", { l: lvlFmt(imp) }), data: [{ x: pi, y: SF.policy.inv }], borderColor: t.ink, backgroundColor: t.surface, borderWidth: 2, pointRadius: 7, pointHoverRadius: 8 },
+        ],
+      },
+      options: opts({
+        plugins: {
+          legend: legend(t),
+          tooltip: { callbacks: { label: (i) => (i.datasetIndex ? tr("svc.policyTip", { l: lvlFmt(imp), v: fmtM(i.parsed.y) }) : tr("svc.tip", { l: lvlFmt(pts[i.dataIndex].level), v: fmtM(i.parsed.y) })) } },
+        },
+        scales: {
+          x: axisCat(t, { type: "linear", min: -0.2, max: pts.length - 0.8, afterBuildTicks: (ax) => { ax.ticks = pts.map((_, i) => ({ value: i })); }, ticks: { color: t.ink2, font: { size: 12 }, callback: (v) => (pts[v] ? lvlFmt(pts[v].level) : "") } }),
+          y: axisVal(t, { ticks: money(t) }),
+        },
+      }),
+    });
+  }
 }
 
 // For export: each story card in order, with its chart canvas (if any).

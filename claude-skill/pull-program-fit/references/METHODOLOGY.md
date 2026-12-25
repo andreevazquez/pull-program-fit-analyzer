@@ -247,6 +247,34 @@ DIO   = inventory ÷ (annual spend / 365)
 
 The value pipeline subtotals each type of value separately and never adds them into one number. The types are cash one-time, P&L per year, recovery, ownership transfer and risk.
 
+### Service level vs inventory
+
+Code: `js/service.js` `serviceFrontier()`, `inventoryAt()`; Story card in `js/story.js`, table in `js/service-view.js`; checked in `test/service.mjs`.
+
+The same target formula as section 6, re-run with one safety factor for every part at cycle service levels of 90, 95, 97.5, 99 and 99.5%:
+
+```
+z(level) = inverse standard normal of the level        (95% → 1.645, 99% → 2.326)
+target   = max(z × sd × √(R+L) + max(avg × R, MOQ) / 2, floor_days × avg / 7)
+```
+
+R, L and the floor come from each part's recommended program, so only z changes along the curve. With the Policy's own z by class, the formula gives exactly the target inventory of section 6 (the test checks this to the cent). The marker on the curve is the spend-weighted service level the Policy implies (Φ(z) per part). Sample, default Policy: 95% → $2.45M, 99% → $2.92M (+19%); the Policy sits at about 95.2%. Each extra point costs more than the one before ($46k, $84k, $175k, $363k per point).
+
+Cycle service level is the chance of not running out in a replenishment cycle under normal demand. It is not fill rate: the files have no order history. Floors bind on many parts at low z, which flattens the low end of the curve.
+
+### Cash conversion cycle
+
+Code: `js/service.js` `cashCycle()`; Executive card in `js/service-view.js`; checked in `test/service.mjs`.
+
+```
+CCC = DIO + DSO − DPO          (purchased material)
+DIO = inventory ÷ (annual spend / 365)
+DPO = payment_terms_days from suppliers.csv, weighted by annual spend
+DSO = Policy assumption dso_days (default 45): no receivables in the files
+```
+
+Payables lever: suppliers below `terms_target_days` (default 60). Value = annual spend ÷ 365 × (target − terms), one-time cash. It is a negotiating point that moves cost to the supplier, not a plant saving, so it is shown apart and never enters the value pipeline. A supplier at 0 days is shown as paid in advance. Sample: CCC 51 → 27 days, $95k per day; three suppliers below 60 days, $1.52M.
+
 ## 15. Supplier delay what-if
 
 Code: `js/whatif.js` `delayScenario()`. Shown in Manager → Pipeline.

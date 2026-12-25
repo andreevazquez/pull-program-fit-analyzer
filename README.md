@@ -178,7 +178,7 @@ for t in test/*.mjs; do [ "$t" = test/csv.mjs ] || node "$t" || break; done
 |---|---|
 | `test/policy.mjs` | Unit tests for the policy engine: every classification and sizing rule at its boundaries |
 | `test/check.mjs` | The JS reproduces `reference/expected_results.csv` from the Python reference (`reference/segment.py`) |
-| `test/insights.mjs`, `test/v2.mjs` | Director views, pipeline coverage, scorecard, cash bridge |
+| `test/insights.mjs`, `test/v2.mjs`, `test/service.mjs` | Director views, pipeline coverage, scorecard, cash bridge, service level vs inventory, cash conversion cycle |
 | `test/freshness.mjs`, `test/exceptions.mjs`, `test/sales.mjs`, `test/robustness.mjs` | Freshness claims, exceptions inbox, sell-in identity, spreadsheet edge cases |
 | `test/whatif.mjs`, `test/proposal.mjs`, `test/readiness.mjs` | Supplier delay what-if, proposal min/max and asks, data readiness |
 | `test/skill.mjs` | Claude skill: engine copy in sync, CLI output equals the reference, ERP-style headers give the same answer |

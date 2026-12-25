@@ -5,13 +5,14 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { parseCSV } from "../test/csv.mjs";
-import { analyze, clonePolicy, PROGRAMS } from "../js/segment.js?v=118";
-import { insights } from "../js/insights.js?v=118";
-import { freshness } from "../js/freshness.js?v=118";
-import { pipeline, scorecard, executive } from "../js/v2.js?v=118";
-import { exceptions, SEVERITIES } from "../js/exceptions.js?v=118";
-import { delayCandidates, delayScenario } from "../js/whatif.js?v=118";
-import { normalizeHeader, canonicalRows } from "../js/headers.js?v=118";
+import { analyze, clonePolicy, PROGRAMS } from "../js/segment.js?v=29";
+import { insights } from "../js/insights.js?v=29";
+import { freshness } from "../js/freshness.js?v=29";
+import { pipeline, scorecard, executive } from "../js/v2.js?v=29";
+import { exceptions, SEVERITIES } from "../js/exceptions.js?v=29";
+import { delayCandidates, delayScenario } from "../js/whatif.js?v=29";
+import { normalizeHeader, canonicalRows } from "../js/headers.js?v=29";
+import { serviceFrontier, cashCycle } from "../js/service.js?v=29";
 
 const DATA = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
 
@@ -55,7 +56,8 @@ function build(label, files) {
   const exec = executive({ result, insights: ins, pipe, score });
   const exc = exceptions({ result, insights: ins, pipe, fresh, score, events: files.events, P });
   const byPn = new Map(result.parts.map((p) => [p.part_number, p]));
-  return { label, files, P, result, ins, pipe, exec, exc, byPn };
+  const svc = serviceFrontier(result, P), ccc = cashCycle(result, score, P);
+  return { label, files, P, result, ins, pipe, exec, exc, byPn, svc, ccc };
 }
 
 export function sampleWorkspace() {
@@ -125,6 +127,14 @@ export function portfolioSummary(ws) {
       build_up_usd: { value: r0(ws.ins.riskBuild), kind: "cash to commit for parts below target" },
     },
     exceptions_open: { total: X.open.length, ...X.counts },
+    // Cycle service level (not fill rate): target inventory if every part used one safety factor.
+    service_vs_inventory: {
+      policy_target_usd: r0(ws.svc.policy.inv), policy_implied_cycle_service_pct: pct(ws.svc.policy.implied),
+      points: ws.svc.points.map((p) => ({ cycle_service_pct: pct(p.level), z: Math.round(p.z * 100) / 100, target_inventory_usd: r0(p.inv) })),
+    },
+    // Purchased material only. DSO is a Policy assumption; DPO is supplier terms weighted by spend.
+    cash_cycle_days: { dio_now: r1(ws.ccc.dio_now), dio_target: r1(ws.ccc.dio_target), dso_assumed: ws.ccc.dso, dpo: r1(ws.ccc.dpo),
+      ccc_now: r1(ws.ccc.ccc_now), ccc_target: r1(ws.ccc.ccc_target), usd_per_day: r0(ws.ccc.per_day) },
   };
 }
 

@@ -1,10 +1,11 @@
 // Role layers. Executive: the portfolio in money, service and plan. Planner: what to do this week,
 // part by part. Also the Manager tabs added in v2 (pipeline coverage, supplier scorecard, MOQ & LT).
 // Render functions return HTML strings; js/app.js wires events. No computation beyond presentation.
-import { esc, fmtN, fmtUSD, fmtM, fmtPct, fmtCost } from "./format.js?v=118";
-import { VALUE_TYPES } from "./v2.js?v=118";
-import { t, tv, tx, getLang } from "./i18n.js?v=118";
-import { badge, blockedBadge, paged } from "./ui.js?v=118";
+import { esc, fmtN, fmtUSD, fmtM, fmtPct, fmtCost } from "./format.js?v=29";
+import { VALUE_TYPES } from "./v2.js?v=29";
+import { t, tv, tx, getLang } from "./i18n.js?v=29";
+import { badge, blockedBadge, paged } from "./ui.js?v=29";
+import { renderCashCycleCard } from "./service-view.js?v=29";
 
 const money = (v) => (Number.isFinite(v) ? fmtUSD(v) : `<span class="muted" title="${t("common.noCost")}">—</span>`);
 const dash = `<span class="muted">—</span>`;
@@ -16,7 +17,7 @@ const TYPE_CLS = { "Cash, one-time": "t-cash", "P&L, per year": "t-pl", Recovery
 const th = (k, n, vars) => `<th${n ? ' class="n"' : ""}>${t(k, vars)}</th>`;
 
 /* ================= Executive ================= */
-export function renderExecTop({ E, V, pipe, score, S, P, X, B }) {
+export function renderExecTop({ E, V, pipe, score, S, P, X, B, K }) {
   const typeRows = VALUE_TYPES.map((type) => {
     const lines = V.lines.filter((l) => l.type === type);
     const sub = V.byType.find((x) => x.type === type);
@@ -52,6 +53,7 @@ export function renderExecTop({ E, V, pipe, score, S, P, X, B }) {
         ${B ? cashBridgeTable(B, P) : ""}
       </article>
       ${X ? renderExecExceptions(X) : ""}
+      ${K ? renderCashCycleCard(K, P) : ""}
       <article class="card story-card">
         <div class="story-card-head"><div class="eyebrow">${t("exec.ship")}</div></div>
         <h2 class="headline">${pipe.escalate.length ? t("exec.shipHead", { n: pipe.escalate.length, p: fmtPct(pipe.top3Share), v: fmtM(pipe.escalateValue) }) : t("exec.shipNone")}</h2>

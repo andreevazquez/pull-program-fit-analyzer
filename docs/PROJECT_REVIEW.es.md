@@ -47,6 +47,7 @@ Sobre ese motor hay tres formas de usarlo:
 | v1.2 | 2026-11-14 | Inspirado en Claude for Manufacturing (no es integración oficial): simulación de retraso de proveedor, borrador de propuesta VMI/CRP con revisión antes de enviar, revisión de datos (qué análisis habilitan tus archivos), alias de encabezados de ERP y el motor empaquetado como skill de Claude. |
 | v1.3 | 2026-11-26 | Servidor MCP con 7 herramientas y agente de planeación mínimo con Claude Haiku 5.5, más modo offline. Arquitectura en una página (EN/ES). |
 | v1.4 | 2026-11-26 | Equipo de planeación de tres roles por línea de comandos (Riesgo de suministro, Decisión de planeación, Auditoría) con handoffs tipados, recuperación local de documentos ficticios y auditoría determinista. No está en la web. El modo live solo se probó con modelos guionados. |
+| v1.5 | 2026-12-24 | Curva de nivel de servicio vs inventario (tarjeta de Story, entra al deck): la fórmula del objetivo corrida con 90–99.5% de servicio por ciclo, con la Policy marcada. Tarjeta del ciclo de conversión de efectivo (DIO + DSO − DPO) con la palanca de cuentas por pagar aparte del valor de la planta. Ambas también en `portfolio_summary` del MCP. Las columnas numéricas se alinean a la derecha en todas las tablas. |
 
 Fuera de alcance (decisión explícita): capacidad del proveedor, multi-planta, forecast contra real, login y persistencia más allá de la sesión.
 
@@ -183,6 +184,8 @@ Sirven para que el revisor compruebe resultados en la web, la skill o el agente.
 | Gasto anual | $34,652,985 |
 | Inventario actual → objetivo | $4,737,299 → $2,466,113 (rotación 7.3 → 14.1, DIO 50 → 26 días) |
 | Exceso (bruto) · consignación | $2,664,467 · $838,601 |
+| Nivel de servicio vs inventario | 95% → $2.45M, 99% → $2.92M (+19%); Policy ≈ 95.2% |
+| Ciclo de conversión de efectivo | 51 → 27 días (DSO 45 supuesto, DPO 44), $95k por día; palanca de cuentas por pagar $1.52M (aparte) |
 | Excepciones abiertas | 157 (11 críticas) |
 | What-if: Distribuidor Norte 4 semanas tarde | +$317,452 de abasto en riesgo |
 
@@ -201,13 +204,13 @@ Sirven para que el revisor compruebe resultados en la web, la skill o el agente.
 
 ## 9. Calidad y pruebas
 
-19 suites; GitHub Actions las corre en cada push (`.github/workflows/test.yml`). El release local v27 las ejecutó todas correctamente el 2026-11-27; la verificación remota de CI/deploy queda pendiente hasta el push autorizado:
+20 suites; GitHub Actions las corre en cada push (`.github/workflows/test.yml`). El release local v27 las ejecutó todas correctamente el 2026-11-27; la verificación remota de CI/deploy queda pendiente hasta el push autorizado:
 
 | Prueba | Cubre |
 |---|---|
 | `check.mjs` | El JS reproduce `expected_results.csv` del Python de referencia |
 | `policy.mjs` | Cada regla de clasificación y sizing en sus fronteras |
-| `insights.mjs`, `v2.mjs`, `sales.mjs`, `freshness.mjs`, `exceptions.mjs` | Vistas de director, pipeline, scorecard, puente de efectivo, sell-in, frescura y excepciones |
+| `insights.mjs`, `v2.mjs`, `service.mjs`, `sales.mjs`, `freshness.mjs`, `exceptions.mjs` | Vistas de director, pipeline, scorecard, puente de efectivo, servicio vs inventario, ciclo de efectivo, sell-in, frescura y excepciones |
 | `robustness.mjs` | Números formateados, programas mal escritos, duplicados |
 | `whatif.mjs`, `proposal.mjs`, `readiness.mjs` | Simulación de retraso, min/max de la propuesta, revisión de datos |
 | `skill.mjs` | La copia del motor está al día y el CLI iguala la referencia |
@@ -290,7 +293,7 @@ mcp/                      servidor MCP, agente de planeación, equipo de tres ro
 claude-skill/             skill de Claude (scripts/engine/ es generado)
 downloads/                skill empaquetada en zip
 docs/                     metodología, arquitectura del agente, specs V2/V3, glosario
-test/                     19 suites de pruebas
+test/                     20 suites de pruebas
 scripts/                  release (pruebas + versión) y build de la skill
 .github/workflows/        CI
 CLAUDE.md                 contrato del proyecto para desarrollo asistido

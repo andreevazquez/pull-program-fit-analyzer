@@ -249,6 +249,34 @@ DIO      = inventario ÷ (gasto anual / 365)
 
 El pipeline de valor subtotaliza cada tipo de valor por separado y nunca los suma en un solo número. Los tipos son efectivo de una sola vez, P&L por año, recuperación, transferencia de propiedad y riesgo.
 
+### Nivel de servicio vs inventario
+
+Código: `js/service.js` `serviceFrontier()`, `inventoryAt()`; tarjeta de Story en `js/story.js`, tabla en `js/service-view.js`; se prueba en `test/service.mjs`.
+
+La misma fórmula del objetivo de la sección 6, corrida con un solo factor de seguridad para todas las partes, con niveles de servicio por ciclo de 90, 95, 97.5, 99 y 99.5%:
+
+```
+z(nivel) = normal estándar inversa del nivel           (95% → 1.645, 99% → 2.326)
+objetivo = max(z × sd × √(R+L) + max(prom × R, MOQ) / 2, días_piso × prom / 7)
+```
+
+R, L y el piso salen del programa recomendado de cada parte, así que a lo largo de la curva solo cambia z. Con la z por clase de la Policy, la fórmula da exactamente el inventario objetivo de la sección 6 (la prueba lo revisa al centavo). La marca en la curva es el nivel de servicio implícito de la Policy ponderado por gasto (Φ(z) por parte). Muestra, Policy por defecto: 95% → $2.45M, 99% → $2.92M (+19%); la Policy queda en 95.2% aprox. Cada punto extra cuesta más que el anterior ($46k, $84k, $175k, $363k por punto).
+
+El nivel de servicio por ciclo es la probabilidad de no quedarse sin material en un ciclo de reabasto, con demanda normal. No es fill rate: los archivos no traen historial de pedidos. Con z baja el piso aplica en muchas partes, lo que aplana la parte baja de la curva.
+
+### Ciclo de conversión de efectivo
+
+Código: `js/service.js` `cashCycle()`; tarjeta del Director en `js/service-view.js`; se prueba en `test/service.mjs`.
+
+```
+CCC = DIO + DSO − DPO          (material comprado)
+DIO = inventario ÷ (gasto anual / 365)
+DPO = payment_terms_days de suppliers.csv, ponderado por gasto anual
+DSO = supuesto de la Policy dso_days (45 por defecto): no hay cuentas por cobrar en los archivos
+```
+
+Palanca de cuentas por pagar: proveedores por debajo de `terms_target_days` (60 por defecto). Valor = gasto anual ÷ 365 × (meta − términos), efectivo de una sola vez. Es un punto de negociación que le pasa el costo al proveedor, no un ahorro de la planta, así que se muestra aparte y nunca entra al pipeline de valor. Un proveedor en 0 días aparece como pago anticipado. Muestra: CCC de 51 → 27 días, $95k por día; tres proveedores debajo de 60 días, $1.52M.
+
 ## 15. Simulación de retraso de proveedor
 
 Código: `js/whatif.js` `delayScenario()`. Se muestra en Gerente → Pipeline.

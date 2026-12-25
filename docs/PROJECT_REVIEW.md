@@ -47,6 +47,7 @@ The same engine is used in three ways:
 | v1.2 | 2026-11-14 | Inspired by Claude for Manufacturing (not an official integration): supplier delay what-if, VMI/CRP proposal draft with review before sending, data readiness (which analyses your files can run), ERP header aliases, and the engine packaged as a Claude skill. |
 | v1.3 | 2026-11-26 | MCP server with 7 tools and a minimal planning agent on Claude Haiku 5.5, plus an offline mode. One-page architecture (EN/ES). |
 | v1.4 | 2026-11-26 | Command-line planning crew (Supply Risk, Planning Decision, Audit) with typed handoffs, local document retrieval over fictional documents, and a deterministic audit. Not in the web app. Live mode tested on scripted models only. |
+| v1.5 | 2026-12-24 | Service level vs inventory curve (Story card, in the deck): the target formula re-run at 90–99.5% cycle service, with the Policy marked. Cash conversion cycle card (DIO + DSO − DPO) with the payables lever kept apart from plant value. Both also in the MCP `portfolio_summary`. Numeric columns align right in every table. |
 
 Out of scope by decision: supplier capacity, multi-site, forecast vs actual, login, and persistence beyond the session.
 
@@ -183,6 +184,8 @@ For the reviewer to check results in the web app, the skill or the agent.
 | Annual spend | $34,652,985 |
 | Inventory now → target | $4,737,299 → $2,466,113 (turns 7.3 → 14.1, DIO 50 → 26 days) |
 | Excess (gross) · consignment | $2,664,467 · $838,601 |
+| Service level vs inventory | 95% → $2.45M, 99% → $2.92M (+19%); Policy ≈ 95.2% |
+| Cash conversion cycle | 51 → 27 days (DSO 45 assumed, DPO 44), $95k per day; payables lever $1.52M (apart) |
 | Open exceptions | 157 (11 critical) |
 | What-if: Distribuidor Norte 4 weeks late | +$317,452 supply at risk |
 
@@ -201,13 +204,13 @@ For the reviewer to check results in the web app, the skill or the agent.
 
 ## 9. Quality and tests
 
-19 suites; GitHub Actions runs them on every push (`.github/workflows/test.yml`). Local v27 release ran all of them successfully on 2026-11-27; remote CI/deployment verification remains pending an authorized push:
+20 suites; GitHub Actions runs them on every push (`.github/workflows/test.yml`). Local v27 release ran all of them successfully on 2026-11-27; remote CI/deployment verification remains pending an authorized push:
 
 | Test | Covers |
 |---|---|
 | `check.mjs` | The JS reproduces `expected_results.csv` from the Python reference |
 | `policy.mjs` | Every classification and sizing rule at its boundaries |
-| `insights.mjs`, `v2.mjs`, `sales.mjs`, `freshness.mjs`, `exceptions.mjs` | Director views, pipeline, scorecard, cash bridge, sell-in, freshness and exceptions |
+| `insights.mjs`, `v2.mjs`, `service.mjs`, `sales.mjs`, `freshness.mjs`, `exceptions.mjs` | Director views, pipeline, scorecard, cash bridge, service level vs inventory, cash cycle, sell-in, freshness and exceptions |
 | `robustness.mjs` | Formatted numbers, misspelled programs, duplicates |
 | `whatif.mjs`, `proposal.mjs`, `readiness.mjs` | Delay what-if, proposal min/max, data readiness |
 | `skill.mjs` | The engine copy is current and the CLI matches the reference |
@@ -290,7 +293,7 @@ mcp/                      MCP server, planning agent, three-role crew, fictional
 claude-skill/             Claude skill (scripts/engine/ is generated)
 downloads/                the skill packaged as a zip
 docs/                     methodology, agent architecture, V2/V3 specs, glossary
-test/                     19 test suites
+test/                     20 test suites
 scripts/                  release (tests + version bump) and skill build
 .github/workflows/        CI
 CLAUDE.md                 project contract for AI-assisted development

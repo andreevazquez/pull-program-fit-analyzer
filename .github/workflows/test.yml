@@ -26,6 +26,8 @@ jobs:
         run: node test/freshness.mjs
       - name: V2 pipeline, scorecard, MOQ & LT, executive roll-up
         run: node test/v2.mjs
+      - name: Service level and cash cycle
+        run: node test/service.mjs
       - name: Exceptions inbox (docs/specs/V3_SPEC.md)
         run: node test/exceptions.mjs
       - name: Supplier delay what-if

@@ -8,6 +8,7 @@ import { SALES_DEFAULTS } from "./sales.js";
 import { FRESHNESS_DEFAULTS } from "./freshness.js";
 import { V2_DEFAULTS } from "./v2.js";
 import { EXC_DEFAULTS } from "./exceptions.js";
+import { SERVICE_DEFAULTS } from "./service.js";
 
 export const PROGRAMS = ["VMI", "CRP", "Kanban", "MRP"];
 
@@ -28,6 +29,7 @@ export const DEFAULT_POLICY = Object.freeze({
   ...FRESHNESS_DEFAULTS,
   ...V2_DEFAULTS,
   ...EXC_DEFAULTS,
+  ...SERVICE_DEFAULTS,
 });
 
 export const clonePolicy = (p = DEFAULT_POLICY) => JSON.parse(JSON.stringify(p));
